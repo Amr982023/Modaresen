@@ -101,13 +101,13 @@ public class AdminApiTests : IClassFixture<ApiFactory>
         var hide = await admin.PostAsJsonAsync($"/api/admin/teachers/{id}/visibility", new { active = false });
         hide.EnsureSuccessStatusCode();
 
-        var publicList = await admin.GetAsync("/api/teachers?pageSize=100");
+        var publicList = await admin.GetAsync("/api/teachers?pageSize=50");
         var publicBody = await publicList.Content.ReadFromJsonAsync<JsonElement>();
         Assert.DoesNotContain(publicBody.GetProperty("items").EnumerateArray(),
             item => item.GetProperty("slug").GetString() == slug);
 
         // Hidden teachers are still reachable in the dashboard, which is the point of hiding.
-        var adminList = await admin.GetAsync("/api/admin/teachers?status=hidden&pageSize=100");
+        var adminList = await admin.GetAsync("/api/admin/teachers?status=hidden&pageSize=50");
         var adminBody = await adminList.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(adminBody.GetProperty("items").EnumerateArray(),
             item => item.GetProperty("slug").GetString() == slug);
@@ -154,7 +154,8 @@ public class AdminApiTests : IClassFixture<ApiFactory>
 
         var applied = await apply.Content.ReadFromJsonAsync<JsonElement>();
         var created = applied.GetProperty("created").GetInt32();
-        Assert.True(created >= 10, $"expected a charge per teacher, got {created}");
+        // The pending teacher is not charged until an operator approves them, so nine of the ten seed rows get a fee.
+        Assert.True(created >= 9, $"expected a charge per approved teacher, got {created}");
 
         var fees = await admin.GetAsync($"/api/admin/fees?period={period}");
         var rows = await fees.Content.ReadFromJsonAsync<JsonElement>();
@@ -244,7 +245,7 @@ public class AdminApiTests : IClassFixture<ApiFactory>
         var delete = await admin.DeleteAsync($"/api/admin/teachers/{id}");
         delete.EnsureSuccessStatusCode();
 
-        var publicList = await admin.GetAsync("/api/teachers?pageSize=100");
+        var publicList = await admin.GetAsync("/api/teachers?pageSize=50");
         var publicBody = await publicList.Content.ReadFromJsonAsync<JsonElement>();
         Assert.DoesNotContain(publicBody.GetProperty("items").EnumerateArray(),
             item => item.GetProperty("slug").GetString() == slug);

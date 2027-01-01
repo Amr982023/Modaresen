@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -34,8 +35,10 @@ public class ExceptionHandlingMiddleware
 		{
 			await _next(context);
 		}
-		catch (ValidationException)
+		catch (ValidationException ex)
 		{
+			string[] messages = ex.Errors.Select(e => e.ErrorMessage).ToArray();
+			await WriteAsync(context, HttpStatusCode.BadRequest, "validation_failed", messages);
 		}
 		catch (AuthenticationFailedException ex)
 		{
@@ -43,6 +46,7 @@ public class ExceptionHandlingMiddleware
 		}
 		catch (DbUpdateConcurrencyException)
 		{
+			await WriteAsync(context, HttpStatusCode.Conflict, "concurrent_update", new string[1] { "حصل تحديث متزامن على نفس البيانات، جرّب تاني" });
 		}
 		catch (ForbiddenException ex2)
 		{
