@@ -26,12 +26,20 @@ public class SetMyTeacherPriceCommandHandler : IRequestHandler<SetMyTeacherPrice
 			?? throw new DomainException("teacher not found");
 
 		SessionMode mode = (SessionMode)request.Mode;
+		bool existed = teacher.Prices.Any(p =>
+			p.SubjectId == request.SubjectId && p.GradeId == request.GradeId && p.AreaId == request.AreaId && p.Mode == mode);
+
 		teacher.SetPrice(request.SubjectId, request.GradeId, request.AreaId, mode, request.PricePerHour);
 		teacher.AddArea(request.AreaId);
 
-		TeacherPrice price = teacher.Prices.First(p =>
-			p.SubjectId == request.SubjectId && p.GradeId == request.GradeId && p.AreaId == request.AreaId && p.Mode == mode);
-		_unitOfWork.MarkAddedIfNew(price);
+		// A brand new price has to be added to the context; an existing one is already tracked,
+		// and marking it added would try to insert a second row with the same key.
+		if (!existed)
+		{
+			TeacherPrice price = teacher.Prices.First(p =>
+				p.SubjectId == request.SubjectId && p.GradeId == request.GradeId && p.AreaId == request.AreaId && p.Mode == mode);
+			_unitOfWork.MarkAddedIfNew(price);
+		}
 
 		await _unitOfWork.SaveChangesAsync(cancellationToken);
 		return Unit.Value;
