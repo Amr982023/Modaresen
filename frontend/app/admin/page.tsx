@@ -38,6 +38,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<TabKey>("overview");
   const [data, setData] = useState<Json | null>(null);
   const [rows, setRows] = useState<Json[]>([]);
+  const [areas, setAreas] = useState<{ id: number; name: string }[]>([]);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -87,8 +88,12 @@ export default function AdminPage() {
         setData({ ...overview, audit: Array.isArray(audit) ? audit : [] });
         setRows([]);
       } else if (tab === "teachers") {
-        const result = await call("/api/admin/teachers?pageSize=50");
+        const [result, lookups] = await Promise.all([
+          call("/api/admin/teachers?pageSize=50"),
+          call("/api/admin/lookups"),
+        ]);
         setRows(result?.items ?? []);
+        setAreas(Array.isArray(lookups?.areas) ? lookups.areas : []);
       } else if (tab === "requests") {
         const result = await call("/api/admin/contact-requests?pageSize=50");
         setRows(result?.items ?? []);
@@ -158,6 +163,21 @@ export default function AdminPage() {
 
   const post = (path: string, body?: Json) =>
     act("التنفيذ", path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+  const createTeacher = async (body: Json) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const created = await call("/api/admin/teachers", { method: "POST", body: JSON.stringify(body) });
+      setNotice(`تم إنشاء المدرس، والملف جاهز للمراجعة والاعتماد. الرابط: /teachers/${created?.slug ?? ""}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "فشل إنشاء المدرس");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (!token) {
     return (
@@ -248,8 +268,10 @@ export default function AdminPage() {
         )}
 
         {tab === "teachers" && (
-          <div className="panel">
-            <h3>المدرسين ({rows.length})</h3>
+          <>
+            <CreateTeacherForm areas={areas} busy={busy} onCreate={createTeacher} />
+            <div className="panel">
+              <h3>المدرسين ({rows.length})</h3>
             <div className="admin-scroll">
               <table className="admin-table">
                 <thead>
@@ -287,7 +309,8 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+            </div>
+          </>
         )}
 
         {tab === "requests" && (
@@ -412,6 +435,108 @@ export default function AdminPage() {
         )}
       </div>
     </main>
+  );
+}
+
+function CreateTeacherForm({
+  areas,
+  busy,
+  onCreate,
+}: {
+  areas: { id: number; name: string }[];
+  busy: boolean;
+  onCreate: (body: Json) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [headline, setHeadline] = useState("");
+  const [bio, setBio] = useState("");
+  const [years, setYears] = useState("0");
+  const [areaId, setAreaId] = useState("");
+  const [availableNow, setAvailableNow] = useState(true);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [slug, setSlug] = useState("");
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || !areaId) return;
+    onCreate({
+      name: name.trim(),
+      headline: headline.trim(),
+      bio: bio.trim(),
+      yearsExperience: Number(years) || 0,
+      availableNow,
+      homeAreaId: Number(areaId),
+      slug: slug.trim() || null,
+      photoUrl: photoUrl.trim() || null,
+    });
+    setName("");
+    setHeadline("");
+    setBio("");
+    setYears("0");
+    setPhotoUrl("");
+    setSlug("");
+    setOpen(false);
+  };
+
+  return (
+    <div className="panel" style={{ marginBottom: 18 }}>
+      <div className="admin-inline" style={{ alignItems: "center", justifyContent: "space-between" }}>
+        <h3 style={{ margin: 0 }}>إضافة مدرس</h3>
+        <button className="btn btn-outline btn-sm" onClick={() => setOpen(!open)}>
+          {open ? "إغلاق" : "مدرس جديد"}
+        </button>
+      </div>
+      {open && (
+        <form onSubmit={submit} style={{ marginTop: 14 }}>
+          <div className="admin-grid2">
+            <div className="field">
+              <label>الاسم</label>
+              <input className="finput" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>العنوان التعريفي</label>
+              <input className="finput" value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="مدرس رياضيات للثانوي" />
+            </div>
+            <div className="field">
+              <label>سنوات الخبرة</label>
+              <input className="finput" type="number" min="0" value={years} onChange={(e) => setYears(e.target.value)} />
+            </div>
+            <div className="field">
+              <label>المنطقة</label>
+              <select className="finput" value={areaId} onChange={(e) => setAreaId(e.target.value)} required>
+                <option value="">اختار المنطقة</option>
+                {areas.map((area) => (
+                  <option key={area.id} value={area.id}>{area.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>رابط الصورة (اختياري)</label>
+              <input className="finput" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="/img/t1.png" />
+            </div>
+            <div className="field">
+              <label>الرابط اللطيف (اختياري)</label>
+              <input className="finput" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="ahmed-math" />
+            </div>
+          </div>
+          <div className="field">
+            <label>نبذة</label>
+            <textarea className="finput" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+          </div>
+          <label className="admin-check">
+            <input type="checkbox" checked={availableNow} onChange={(e) => setAvailableNow(e.target.checked)} />
+            متاح الآن
+          </label>
+          <p className="demo-note">
+            المدرس الجديد يتعمل بحالة "منتظر المراجعة"، فمش بيظهر للطلبة غير بعد ما تعتمده من الجدول تحت. وبعد الإنشاء ضيف له الأسعار والمواد من ملفه.
+          </p>
+          <button className="btn btn-green" type="submit" disabled={busy}>
+            إنشاء المدرس
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 
