@@ -22,6 +22,12 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
+const PUBLICATION: Record<string, string> = {
+  Approved: "معتمد",
+  PendingReview: "منتظر المراجعة",
+  Rejected: "مرفوض",
+};
+
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -81,7 +87,7 @@ export default function AdminPage() {
         setData({ ...overview, audit: Array.isArray(audit) ? audit : [] });
         setRows([]);
       } else if (tab === "teachers") {
-        const result = await call("/api/admin/teachers?pageSize=50&sort=recent");
+        const result = await call("/api/admin/teachers?pageSize=50");
         setRows(result?.items ?? []);
       } else if (tab === "requests") {
         const result = await call("/api/admin/contact-requests?pageSize=50");
@@ -247,7 +253,7 @@ export default function AdminPage() {
             <div className="admin-scroll">
               <table className="admin-table">
                 <thead>
-                  <tr><th>الاسم</th><th>الحالة</th><th>التوثيق</th><th>التقييم</th><th>الرسوم</th><th>إجراءات</th></tr>
+                  <tr><th>الاسم</th><th>الحالة</th><th>النشر</th><th>التوثيق</th><th>التقييم</th><th>الرسوم</th><th>إجراءات</th></tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
@@ -257,9 +263,10 @@ export default function AdminPage() {
                         <small>{row.homeArea} · {row.yearsExperience} سنة</small>
                       </td>
                       <td>{row.isDeleted ? "محذوف" : row.isActive ? "ظاهر" : "مخفي"}</td>
+                      <td>{PUBLICATION[row.publicationStatus] ?? row.publicationStatus ?? "—"}</td>
                       <td>{row.isVerified ? "موثّق" : "غير موثّق"}</td>
                       <td>{Number(row.rating).toFixed(1)} ({row.reviewCount})</td>
-                      <td>{row.feeStatus ?? "—"}</td>
+                      <td>{row.feeStatus && row.feeStatus !== "none" ? row.feeStatus : "—"}</td>
                       <td className="admin-actions">
                         <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/approve`)}>اعتماد</button>
                         <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/reject`, { reason: "غير مكتمل" })}>رفض</button>
