@@ -381,3 +381,8 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 
 .footer-credit { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #98a2b3; }
 .footer-credit img { height: 38px; width: auto; border-radius: 6px; background: #0A2A43; padding: 3px 6px; }
+
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.admin-stat { background: #fff; border: 1px solid #e6e8ec; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.admin-stat b { font-size: 26px; color: #0A2A43; line-height: 1.2; }
+.admin-stat span { font-size: 13px; color: #667085; }

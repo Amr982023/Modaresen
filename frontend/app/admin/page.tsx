@@ -215,15 +215,15 @@ export default function AdminPage() {
 
         {tab === "overview" && data && (
           <>
-            <div className="stats3" style={{ marginBottom: 18 }}>
-              <div className="stat"><b>{data.teachersActive}</b><span>مدرس ظاهر</span></div>
-              <div className="stat"><b>{data.teachersHidden}</b><span>مخفي</span></div>
-              <div className="stat"><b>{data.teachersVerified}</b><span>موثّق</span></div>
-              <div className="stat"><b>{data.requestsPending}</b><span>طلب منتظر</span></div>
-              <div className="stat"><b>{data.requestsConfirmed}</b><span>حصة مؤكدة</span></div>
-              <div className="stat"><b>{Number(data.ratingAverage).toFixed(1)}</b><span>متوسط التقييم</span></div>
-              <div className="stat"><b>{data.feesOutstanding} ج</b><span>مستحق</span></div>
-              <div className="stat"><b>{data.feesCollected} ج</b><span>محصّل</span></div>
+            <div className="admin-stats">
+              <div className="admin-stat"><b>{data.teachersActive}</b><span>مدرس ظاهر</span></div>
+              <div className="admin-stat"><b>{data.teachersHidden}</b><span>مخفي</span></div>
+              <div className="admin-stat"><b>{data.teachersVerified}</b><span>موثّق</span></div>
+              <div className="admin-stat"><b>{data.requestsPending}</b><span>طلب منتظر</span></div>
+              <div className="admin-stat"><b>{data.requestsConfirmed}</b><span>حصة مؤكدة</span></div>
+              <div className="admin-stat"><b>{Number(data.ratingAverage).toFixed(1)}</b><span>متوسط التقييم</span></div>
+              <div className="admin-stat"><b>{data.feesOutstanding} ج</b><span>مستحق</span></div>
+              <div className="admin-stat"><b>{data.feesCollected} ج</b><span>محصّل</span></div>
             </div>
             <div className="panel">
               <h3>آخر الحركة</h3>
