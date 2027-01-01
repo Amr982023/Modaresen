@@ -37,8 +37,11 @@ public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository,
 	public async Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(TeacherSearchCriteria criteria, CancellationToken cancellationToken = default(CancellationToken))
 	{
 		TeacherSearchCriteria criteria2 = criteria;
+		// A teacher with no price point cannot be shown as a result: the card needs a price,
+		// and a profile with no price is not a listing. Keeping them out of search also keeps
+		// the card projection safe, since it reads the first matching price.
 		IQueryable<Teacher> query = from t in EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)Set)
-			where t.IsActive && (int)t.PublicationStatus == 1
+			where t.IsActive && (int)t.PublicationStatus == 1 && t.Prices.Any()
 			select t;
 		if (criteria2.SubjectId.HasValue || criteria2.GradeId.HasValue || criteria2.AreaId.HasValue || criteria2.Mode.HasValue || criteria2.MaxPrice.HasValue)
 		{
