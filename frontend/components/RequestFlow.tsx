@@ -5,6 +5,7 @@ import { AREAS, GRADES, MODES, SUBJECTS, areaName, gradeName, modeName, subjectN
 
 const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const storageKey = (slug: string) => `modaresen.request.${slug}`;
+const TOKEN_KEY = "modaresen.student.token";
 
 type Status = {
   id: string;
@@ -52,20 +53,22 @@ export default function RequestFlow({ slug, teacherName }: { slug: string; teach
     setError(null);
 
     try {
-      const studentId = window.localStorage.getItem("modaresen.studentId") ?? crypto.randomUUID();
-      window.localStorage.setItem("modaresen.studentId", studentId);
+      const token = window.localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        window.location.href = "/account";
+        return;
+      }
 
       const response = await fetch(`${baseUrl}/api/contact-requests`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
           // A retry after a dropped connection must not create a second request.
           "Idempotency-Key": crypto.randomUUID(),
         },
         body: JSON.stringify({
           teacherSlug: slug,
-          studentUserId: studentId,
-          studentName: name.trim(),
           subjectId: SUBJECTS.findIndex((s) => s.id === subject) + 1,
           gradeId: GRADES.findIndex((g) => g.id === grade) + 1,
           areaId: AREAS.findIndex((a) => a.id === area) + 1,
