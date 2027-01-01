@@ -439,3 +439,20 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
   .page-head h1 { font-size: 24px; }
   .btn { padding: 0 16px; }
 }
+
+/* The profile header is a fixed row of avatar plus text on desktop. On a phone the avatar
+   shrinks, the text takes its own line, and the action buttons wrap instead of running
+   off the edge of the screen. */
+@media (max-width: 700px) {
+  .cover { height: 170px; }
+  .phead { flex-wrap: wrap; padding: 14px; gap: 12px; margin-top: -38px; min-width: 0; }
+  .pavatar { width: 82px; height: 82px; border-radius: 14px; margin-top: -46px; }
+  .pmain { flex: 1 1 100%; min-width: 0; }
+  .pmain .nm { font-size: 20px; flex-wrap: wrap; }
+  .pmain .rl { font-size: 13px; }
+  .pmeta { gap: 10px; }
+  .pactions { flex-wrap: wrap; gap: 8px; }
+  .pactions .btn { flex: 1 1 auto; }
+  .panel { padding: 16px; }
+  .profile-layout { padding-top: 12px; }
+}
