@@ -393,3 +393,49 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 @media (max-width: 700px) { .admin-grid2 { grid-template-columns: 1fr; } }
 .admin-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #344054; margin: 6px 0 12px; }
 .admin-check input { width: 18px; height: 18px; accent-color: #0B9E8A; }
+
+/* ---------------- phone and tablet ----------------
+   Most of this site's traffic is phones, and the desktop layout is a fixed 1240px
+   canvas. Below a tablet the canvas becomes fluid and every multi-column grid
+   collapses to one column, so nothing sits off the right edge of the screen. */
+@media (max-width: 1023px) {
+  .container { width: 100%; max-width: 100%; padding: 0 18px; }
+  .header-in { height: auto; padding: 10px 0; gap: 14px; flex-wrap: wrap; }
+  .nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 18px; overflow-x: auto; padding-bottom: 2px; }
+  .nav a { white-space: nowrap; }
+  .auth { margin-inline-start: auto; }
+  .hero { padding-top: 26px; }
+  .hero-grid { grid-template-columns: 1fr; gap: 22px; padding-bottom: 34px; }
+  .hero h1 { font-size: 32px; }
+  .hero .sub { font-size: 15px; }
+  .hero-media .photo { height: 280px; }
+  .stat { display: none; }
+  .searchbar { flex-wrap: wrap; gap: 8px; }
+  .searchbar .field, .searchbar .field.search { flex: 1 1 100%; min-width: 0; }
+  .btn-search { width: 100%; justify-content: center; }
+  .tiles { grid-template-columns: 1fr 1fr; margin-top: 0; padding-bottom: 26px; }
+  .cards4 { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .results-layout { grid-template-columns: 1fr; padding-top: 18px; }
+  .results-grid { grid-template-columns: 1fr; }
+  .profile-layout { grid-template-columns: 1fr; }
+  .price-tiles { grid-template-columns: 1fr 1fr; }
+  .video-grid { grid-template-columns: 1fr; }
+  .rf-row { grid-template-columns: 1fr; }
+  .admin-stats { grid-template-columns: 1fr 1fr; }
+  .admin-bar-in { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 10px; }
+  .section-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+@media (max-width: 640px) {
+  .cards4 { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr; }
+  .price-tiles { grid-template-columns: 1fr; }
+  .admin-stats { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 26px; }
+  .hero-media .photo { height: 220px; }
+  .page-head h1 { font-size: 24px; }
+  .btn { padding: 0 16px; }
+}
