@@ -65,6 +65,13 @@ public class SmtpEmailSender : IEmailSender
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "smtp send failed");
+			try
+			{
+				System.IO.File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "smtp-error.txt"), DateTimeOffset.UtcNow.ToString("O") + " " + ex.GetType().FullName + ": " + ex.Message + System.Environment.NewLine);
+			}
+			catch
+			{
+			}
 		}
 		finally
 		{
