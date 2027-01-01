@@ -63,8 +63,9 @@ export interface VerificationItem {
 export interface Review {
   id: string;
   author: string;
-  grade: GradeId;
-  mode: SessionMode;
+  /** Absent when the review comes from the API, which does not store the grade on a review. */
+  grade?: GradeId;
+  mode?: SessionMode;
   score: 1 | 2 | 3 | 4 | 5;
   text: string;
   /** ISO date of the confirmed session the review belongs to. */

@@ -9,7 +9,7 @@ public class ModaresenDbContextFactory : IDesignTimeDbContextFactory<ModaresenDb
     public ModaresenDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<ModaresenDbContext>()
-            .UseSqlServer("Server=localhost;Database=Modaresen;User Id=sa;Password=Your_password123;TrustServerCertificate=True")
+            .UseNpgsql("Server=localhost;Database=Modaresen;User Id=sa;Password=Your_password123;TrustServerCertificate=True")
             .Options;
 
         return new ModaresenDbContext(options);

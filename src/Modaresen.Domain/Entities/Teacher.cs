@@ -25,6 +25,8 @@ public class Teacher
     public int YearsExperience { get; private set; }
     public bool IsAvailableNow { get; private set; }
     public bool IsActive { get; private set; } = true;
+    /// <summary>Soft delete: the row stays, the teacher disappears from the site and from the dashboard lists.</summary>
+    public bool IsDeleted { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>Average of reviews that came from confirmed interactions only.</summary>
@@ -106,4 +108,73 @@ public class Teacher
     }
 
     public void RegisterConfirmedSession() => ConfirmedSessions++;
+
+    // ---- dashboard operations -------------------------------------------------
+
+    public void Show() => IsActive = true;
+
+    public void Hide() => IsActive = false;
+
+    public void SoftDelete()
+    {
+        IsDeleted = true;
+        IsActive = false;
+    }
+
+    public void Restore()
+    {
+        IsDeleted = false;
+        IsActive = true;
+    }
+
+    /// <summary>Editable fields an operator may change. Slug stays put so links keep working.</summary>
+    public void UpdateAdmin(string name, string headline, string bio, int yearsExperience, bool availableNow, int homeAreaId)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new DomainException("name is required");
+        if (yearsExperience < 0) throw new DomainException("years of experience cannot be negative");
+
+        Name = name.Trim();
+        Headline = headline?.Trim() ?? string.Empty;
+        Bio = bio ?? string.Empty;
+        YearsExperience = yearsExperience;
+        IsAvailableNow = availableNow;
+        HomeAreaId = homeAreaId;
+    }
+
+    /// <summary>Verify or revoke one kind of evidence. Verification is a fact, never a quality claim.</summary>
+    public void SetVerification(VerificationKind kind, bool verified, string detail = "")
+    {
+        var existing = _verifications.FirstOrDefault(v => v.Kind == kind);
+        if (existing is null)
+        {
+            if (!verified) return;
+            _verifications.Add(new VerificationRecord(Id, kind, detail));
+            return;
+        }
+
+        existing.SetVerified(verified);
+    }
+
+    public void VerifyAll(string detail)
+    {
+        foreach (var kind in Enum.GetValues<VerificationKind>())
+        {
+            var existing = _verifications.FirstOrDefault(v => v.Kind == kind);
+            if (existing is null) _verifications.Add(new VerificationRecord(Id, kind, detail));
+            else existing.SetVerified(true);
+        }
+    }
+
+    /// <summary>Called after a review is removed, so the aggregate matches what is left.</summary>
+    public void RecalculateRating(double average, int count)
+    {
+        RatingAverage = count == 0 ? 0 : Math.Round(average, 2);
+        ReviewCount = Math.Max(0, count);
+    }
+
+    public void ChangeSlug(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) throw new DomainException("slug is required");
+        Slug = slug.Trim();
+    }
 }

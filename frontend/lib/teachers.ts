@@ -1,4 +1,13 @@
 import { TEACHERS } from "./mock/teachers";
+import {
+  apiGetTeacher,
+  apiSearchTeachers,
+  areaId,
+  gradeId,
+  isApiConfigured,
+  modeId,
+  subjectId,
+} from "./api";
 import { subjectName } from "./taxonomy";
 import type {
   PricePoint,
@@ -52,6 +61,28 @@ const sorters: Record<SortKey, (a: TeacherCard, b: TeacherCard) => number> = {
 
 export async function searchTeachers(filters: SearchFilters): Promise<SearchResult> {
   const { subject, grade, area, mode, maxPrice, q, sort, page, pageSize } = filters;
+
+  // Live API when API_BASE_URL is configured, mock data otherwise.
+  if (isApiConfigured()) {
+    const live = await apiSearchTeachers({
+      subjectId: subject ? subjectId(subject) : undefined,
+      gradeId: grade ? gradeId(grade) : undefined,
+      areaId: area ? areaId(area) : undefined,
+      mode: mode ? modeId(mode) : undefined,
+      maxPrice,
+      q,
+      sort,
+      page,
+      pageSize,
+    });
+    return {
+      items: live.items,
+      total: live.total,
+      page,
+      pageSize,
+      hasMore: page * pageSize < live.total,
+    };
+  }
   const cards: TeacherCard[] = [];
 
   for (const teacher of TEACHERS) {
@@ -86,10 +117,15 @@ export async function searchTeachers(filters: SearchFilters): Promise<SearchResu
 }
 
 export async function getTeacherBySlug(slug: string): Promise<Teacher | null> {
+  if (isApiConfigured()) return apiGetTeacher(slug);
   return TEACHERS.find((t) => t.slug === slug) ?? null;
 }
 
 export async function getFeaturedTeachers(limit = 4): Promise<TeacherCard[]> {
+  if (isApiConfigured()) {
+    const live = await apiSearchTeachers({ sort: "rating", page: 1, pageSize: limit });
+    return live.items;
+  }
   return TEACHERS.filter((t) => t.verified)
     .sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount)
     .slice(0, limit)
@@ -104,6 +140,18 @@ export async function getPlatformStats(): Promise<{
   areas: number;
   averageRating: number;
 }> {
+  if (isApiConfigured()) {
+    const live = await apiSearchTeachers({ sort: "rating", page: 1, pageSize: 50 });
+    const rated = live.items.filter((t) => t.reviewCount > 0);
+    const average =
+      rated.reduce((sum, t) => sum + t.rating, 0) / Math.max(rated.length, 1);
+    return {
+      teachers: live.total,
+      areas: 8,
+      averageRating: Math.round(average * 10) / 10,
+    };
+  }
+
   const areas = new Set<string>();
   TEACHERS.forEach((t) => t.areas.forEach((a) => areas.add(a)));
   const rated = TEACHERS.filter((t) => t.reviewCount > 0);

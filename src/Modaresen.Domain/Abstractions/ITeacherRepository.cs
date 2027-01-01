@@ -19,4 +19,6 @@ public interface ITeacherRepository : IRepository<Teacher>
     Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(TeacherSearchCriteria criteria, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Teacher>> GetFeaturedAsync(int take, CancellationToken cancellationToken = default);
     Task<int> CountAsync(CancellationToken cancellationToken = default);
+    /// <summary>Teachers a fee can be charged to: everything that has not been deleted.</summary>
+    Task<IReadOnlyList<Teacher>> GetBillableAsync(CancellationToken cancellationToken = default);
 }

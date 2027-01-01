@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Modaresen.UnitTests;
 
+[Collection("Api")]
 public class ApiEndpointTests : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client;

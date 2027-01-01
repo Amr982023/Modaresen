@@ -77,4 +77,7 @@ public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
         Set.CountAsync(t => t.IsActive, cancellationToken);
+
+    public async Task<IReadOnlyList<Teacher>> GetBillableAsync(CancellationToken cancellationToken = default) =>
+        await Set.AsNoTracking().Where(t => !t.IsDeleted).ToListAsync(cancellationToken);
 }

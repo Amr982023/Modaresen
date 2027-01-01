@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using FluentValidation;
+using Modaresen.Application.Common.Exceptions;
 using Modaresen.Domain.Common;
 
 namespace Modaresen.API.Middleware;
@@ -32,6 +33,10 @@ public class ExceptionHandlingMiddleware
         {
             await WriteAsync(context, HttpStatusCode.BadRequest, "validation_failed",
                 validation.Errors.Select(e => e.ErrorMessage).ToArray());
+        }
+        catch (AuthenticationFailedException auth)
+        {
+            await WriteAsync(context, HttpStatusCode.Unauthorized, "invalid_credentials", new[] { auth.Message });
         }
         catch (DomainException domain)
         {

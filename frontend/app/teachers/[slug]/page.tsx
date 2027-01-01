@@ -11,7 +11,7 @@ import { getTeacherBySlug, searchTeachers } from "@/lib/teachers";
 type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  const { items } = await searchTeachers({ sort: "rating", page: 1, pageSize: 100 });
+  const { items } = await searchTeachers({ sort: "rating", page: 1, pageSize: 50 });
   return items.map((t) => ({ slug: t.slug }));
 }
 
@@ -155,9 +155,13 @@ export default async function TeacherProfilePage({ params }: PageProps) {
                         <div className="rv-av">{review.author.charAt(0)}</div>
                         <div className="rv-who">
                           <b>{review.author}</b>
-                          <span>
-                            {gradeName(review.grade)} · {modeName(review.mode)}
-                          </span>
+                          {(review.grade || review.mode) && (
+                            <span>
+                              {[review.grade ? gradeName(review.grade) : null, review.mode ? modeName(review.mode) : null]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          )}
                         </div>
                         <div
                           style={{

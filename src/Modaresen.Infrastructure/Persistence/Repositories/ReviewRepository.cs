@@ -16,4 +16,6 @@ public class ReviewRepository : GenericRepository<Review>, IReviewRepository
 
     public Task<bool> ExistsForRequestAsync(Guid contactRequestId, CancellationToken cancellationToken = default) =>
         Set.AnyAsync(r => r.ContactRequestId == contactRequestId, cancellationToken);
+
+    public void Remove(Review review) => Set.Remove(review);
 }

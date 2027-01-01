@@ -15,9 +15,11 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is missing");
 
-        services.AddDbContext<ModaresenDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<ModaresenDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAdminQueries, AdminQueries>();
 
         return services;
     }

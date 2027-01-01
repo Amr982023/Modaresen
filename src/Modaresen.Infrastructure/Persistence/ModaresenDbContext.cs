@@ -15,6 +15,10 @@ public class ModaresenDbContext : DbContext
     public DbSet<Area> Areas => Set<Area>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<FeeCharge> FeeCharges => Set<FeeCharge>();
+    public DbSet<BlockedIp> BlockedIps => Set<BlockedIp>();
+    public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

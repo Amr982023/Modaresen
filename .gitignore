@@ -1,0 +1,19 @@
+# build output
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+**/.vercel/
+**/out/
+
+# secrets and machine-local settings
+appsettings.Production.json
+appsettings.*.local.json
+.env
+.env.*
+*.user
+
+# editors and OS files
+.DS_Store
+.vs/
+.idea/

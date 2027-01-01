@@ -13,6 +13,12 @@ public class VerificationRecord
 
     private VerificationRecord() { }
 
+    internal void SetVerified(bool verified)
+    {
+        IsVerified = verified;
+        VerifiedAt = verified ? DateTimeOffset.UtcNow : default;
+    }
+
     internal VerificationRecord(Guid teacherId, VerificationKind kind, string detail)
     {
         Id = Guid.NewGuid();
