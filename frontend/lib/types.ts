@@ -72,6 +72,12 @@ export interface Review {
   confirmedAt: string;
 }
 
+/** A lesson video: the YouTube id only, the player is built on the page. */
+export interface VideoItem {
+  videoId: string;
+  title: string;
+}
+
 export interface Teacher {
   slug: string;
   name: string;
@@ -92,6 +98,12 @@ export interface Teacher {
   prices: PricePoint[];
   reviews: Review[];
   verification: VerificationItem[];
+  /** YouTube lesson videos, at most six. */
+  videos?: VideoItem[];
+  /** True when the teacher chose to publish the number on the profile. */
+  phoneIsPublic?: boolean;
+  /** Only present when phoneIsPublic is true. */
+  phoneNumber?: string | null;
 }
 
 /** The flattened shape a result card needs, so a card never receives the whole aggregate. */

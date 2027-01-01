@@ -309,3 +309,37 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 /* ---- layout tuning so the app matches the approved mockups at 1440 ---- */
 .hero-grid{grid-template-columns:1fr 660px}
 .hero-copy h1{font-size:42px}
+
+/* ---------------- profile videos + public phone ---------------- */
+.video-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
+.video-poster{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;
+  background:#0E2438;border:1px solid var(--line);cursor:pointer;padding:0}
+.video-poster img{width:100%;height:100%;object-fit:cover;opacity:.88}
+.video-poster:hover img{opacity:1}
+.video-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.video-play svg{width:56px;height:56px;border-radius:50%;background:rgba(11,158,138,.92);padding:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.video-title{position:absolute;inset-inline:0;bottom:0;padding:8px 12px;color:#fff;font-size:12.5px;
+  font-weight:700;text-align:right;background:linear-gradient(180deg,rgba(10,42,67,0),rgba(10,42,67,.82))}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.phone-public{background:var(--green-soft);border:1px solid #BFE6DF;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.phone-public span{display:block;font-size:12px;color:var(--green-d);font-weight:700;margin-bottom:4px}
+.phone-number{font-size:20px;font-weight:800;color:var(--navy);letter-spacing:.5px;display:inline-block}
+@media (max-width:900px){.video-grid{grid-template-columns:1fr}}
+
+/* ---------------- request flow ---------------- */
+.request-form{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.rf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.rf-row label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--navy)}
+.rf-row input,.rf-row select{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;
+  font-family:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.rf-actions{display:flex;gap:8px;align-items:center}
+.rf-error{color:#B4232A;font-size:12.5px;font-weight:700;margin-bottom:8px}
+.request-status{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.rs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.rs-pill{font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px}
+.rs-pill.wait{background:#FFF4E3;color:#9A6512}
+.rs-pill.ok{background:var(--green-soft);color:var(--green-d)}
+.request-status p{font-size:13px;color:var(--body);line-height:1.9;margin-bottom:8px}
+@media (max-width:700px){.rf-row{grid-template-columns:1fr}}

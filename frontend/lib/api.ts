@@ -63,6 +63,9 @@ interface ApiProfile extends Omit<ApiCard, "pricePerHour" | "subjectName" | "gra
   bio: string[];
   prices: ApiPrice[];
   verification: { kind: string; label: string; detail: string; verified: boolean }[];
+  videos: { videoId: string; title: string }[];
+  phoneIsPublic: boolean;
+  phoneNumber: string | null;
   reviews: { author: string; score: number; text: string; confirmedAt: string }[];
 }
 
@@ -163,6 +166,9 @@ export async function apiGetTeacher(slug: string): Promise<Teacher | null> {
       const meta = VERIFICATION_LABELS[v.kind] ?? { key: "identity", label: v.kind };
       return { key: meta.key as Teacher["verification"][number]["key"], label: meta.label, detail: v.detail, verified: v.verified };
     }),
+    videos: (row.videos ?? []).map((v) => ({ videoId: v.videoId, title: v.title })),
+    phoneIsPublic: row.phoneIsPublic,
+    phoneNumber: row.phoneNumber,
     reviews: row.reviews.map((r, index) => ({
       id: `${row.slug}-review-${index}`,
       author: r.author,

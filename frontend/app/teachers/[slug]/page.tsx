@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Check, Pin, Star, VerifiedTick } from "@/components/Icons";
+import VideoEmbed from "@/components/VideoEmbed";
+import RequestFlow from "@/components/RequestFlow";
 import { areaName, gradeName, modeName, subjectName } from "@/lib/taxonomy";
 import { canWriteReview, reviewsEmptyState } from "@/lib/requests";
 import { getTeacherBySlug, searchTeachers } from "@/lib/teachers";
@@ -95,6 +97,19 @@ export default async function TeacherProfilePage({ params }: PageProps) {
                   </p>
                 ))}
               </div>
+
+              {(teacher.videos?.length ?? 0) > 0 && (
+                <div className="panel">
+                  <h3>
+                    فيديوهات من شرحه <span className="side">بتشتغل جوه الصفحة من يوتيوب</span>
+                  </h3>
+                  <div className="video-grid">
+                    {teacher.videos!.map((video) => (
+                      <VideoEmbed key={video.videoId} videoId={video.videoId} title={video.title} />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="panel">
                 <h3>
@@ -224,7 +239,19 @@ export default async function TeacherProfilePage({ params }: PageProps) {
 
               <div className="side-card cta-card" id="contact">
                 <h3>إزاي تتواصل معاه؟</h3>
-                <p>مفيش أرقام موبايل مكتوبة على الموقع. بتبعت طلب، والمدرس بيقبل، وبعدها بيظهرلك رقمه.</p>
+                {teacher.phoneIsPublic && teacher.phoneNumber ? (
+                  <div className="phone-public">
+                    <span>المدرس اختار إن رقمه يظهر للكل</span>
+                    <a className="phone-number" href={`tel:${teacher.phoneNumber}`} dir="ltr">
+                      {teacher.phoneNumber}
+                    </a>
+                  </div>
+                ) : (
+                  <p>
+                    <b>الرقم بيظهر بعد موافقة المدرس.</b> مش عشان الصفحة ناقصة: المدرس بيختار
+                    يخلي رقمه ظاهر للكل، أو يوصله لك بعد ما يقبل طلبك.
+                  </p>
+                )}
                 <div className="cta-steps">
                   <div className="cs">
                     <i>1</i>
@@ -239,9 +266,7 @@ export default async function TeacherProfilePage({ params }: PageProps) {
                     <span>لما يقبل، رقمه وبيانات المكان بيظهروا لك</span>
                   </div>
                 </div>
-                <Link className="btn btn-green" href="/search">
-                  ابعت طلب حجز
-                </Link>
+                <RequestFlow slug={teacher.slug} teacherName={teacher.name} />
                 <button className="btn ghost" type="button" disabled={!reviewUnlocked}>
                   اكتب تقييم
                 </button>
