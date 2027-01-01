@@ -343,6 +343,42 @@ public class Teacher : IConcurrencyGuarded
 		_videos.Remove(teacherVideo);
 	}
 
+	/// <summary>
+	/// What a signed-in teacher may change about their own profile. The name stays with the
+	/// platform record, and publication status stays with the admin review.
+	/// </summary>
+	public void UpdateOwnProfile(string headline, string bio, int yearsExperience, bool availableNow, int homeAreaId)
+	{
+		if (yearsExperience < 0)
+		{
+			throw new DomainException("سنوات الخبرة لا تكون سالبة");
+		}
+		if (homeAreaId <= 0)
+		{
+			throw new DomainException("اختار المنطقة");
+		}
+		Headline = headline?.Trim() ?? string.Empty;
+		Bio = bio ?? string.Empty;
+		YearsExperience = yearsExperience;
+		IsAvailableNow = availableNow;
+		HomeAreaId = homeAreaId;
+	}
+
+	public void SetPhoto(string photoUrl)
+	{
+		PhotoUrl = (photoUrl ?? string.Empty).Trim();
+	}
+
+	public void RemovePrice(int subjectId, int gradeId, int areaId, SessionMode mode)
+	{
+		TeacherPrice existing = _prices.FirstOrDefault((TeacherPrice p) => p.SubjectId == subjectId && p.GradeId == gradeId && p.AreaId == areaId && p.Mode == mode);
+		if (existing == null)
+		{
+			throw new DomainException("السعر غير موجود");
+		}
+		_prices.Remove(existing);
+	}
+
 	public void ChangeSlug(string slug)
 	{
 		if (string.IsNullOrWhiteSpace(slug))

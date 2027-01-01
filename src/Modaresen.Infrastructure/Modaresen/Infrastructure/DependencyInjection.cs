@@ -37,6 +37,7 @@ public static class DependencyInjection
 		services.AddSingleton<IEmailSender, SmtpEmailSender>();
 		services.AddSingleton<IEmailVerificationTokens, HmacEmailVerificationTokens>();
 		services.AddScoped<IAdminQueries, AdminQueries>();
+		services.AddScoped<ITeacherQueries, TeacherQueries>();
 		if ((configuration["Cache:Provider"]?.Trim().ToLowerInvariant() ?? "memory") == "redis")
 		{
 			services.AddSingleton<ICacheService, RedisCacheService>();

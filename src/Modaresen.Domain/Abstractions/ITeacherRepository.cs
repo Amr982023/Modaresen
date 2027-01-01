@@ -14,6 +14,9 @@ public interface ITeacherRepository : IRepository<Teacher>
 
 	Task<Teacher?> GetWithVideosAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken));
 
+	/// <summary>The teacher as its owner sees it: tracked, with prices, videos, areas and verifications loaded.</summary>
+	Task<Teacher?> GetForOwnerAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken));
+
 	Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(TeacherSearchCriteria criteria, CancellationToken cancellationToken = default(CancellationToken));
 
 	Task<IReadOnlyList<Teacher>> GetFeaturedAsync(int take, CancellationToken cancellationToken = default(CancellationToken));

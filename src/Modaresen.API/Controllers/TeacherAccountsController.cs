@@ -8,7 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Modaresen.Application.Features.TeacherAccounts.Commands.RegisterTeacher;
 using Modaresen.Application.Features.TeacherAccounts.Commands.TeacherLogin;
+using Modaresen.Application.Features.TeacherAccounts.Commands.RemoveMyTeacherPrice;
+using Modaresen.Application.Features.TeacherAccounts.Commands.SetMyTeacherPrice;
+using Modaresen.Application.Features.TeacherAccounts.Commands.UpdateMyTeacherProfile;
 using Modaresen.Application.Features.TeacherAccounts.Commands.UpdateTeacherSettings;
+using Modaresen.Application.Features.TeacherAccounts.Queries.GetMyTeacherProfile;
+using Modaresen.Application.Features.TeacherAccounts.Queries.GetMyTeacherRequests;
 
 namespace Modaresen.API.Controllers;
 
@@ -21,6 +26,10 @@ public class TeacherAccountsController : ControllerBase
 	public record LoginRequest(string Email, string Password);
 
 	public record UpdateTeacherSettingsRequest(string Phone, string PhoneVisibility);
+
+	public record UpdateProfileRequest(string Headline, string? Bio, int YearsExperience, bool AvailableNow, int HomeAreaId, string? PhotoUrl);
+
+	public record SetPriceRequest(int SubjectId, int GradeId, int AreaId, int Mode, decimal PricePerHour);
 
 	private readonly IMediator _mediator;
 
@@ -43,6 +52,83 @@ public class TeacherAccountsController : ControllerBase
 	public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
 	{
 		return Ok(await ((ISender)_mediator).Send<TeacherLoginResult>((IRequest<TeacherLoginResult>)(object)new TeacherLoginCommand(request.Email, request.Password), cancellationToken));
+	}
+
+	private Guid? CurrentAccountId()
+	{
+		if (Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var parsed))
+		{
+			return parsed;
+		}
+		return null;
+	}
+
+	/// <summary>The signed-in teacher's own profile: status, rejection reason, prices and videos.</summary>
+	[HttpGet("me")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> Me(CancellationToken cancellationToken)
+	{
+		Guid? accountId = CurrentAccountId();
+		if (!accountId.HasValue)
+		{
+			return Unauthorized();
+		}
+		return Ok(await _mediator.Send(new GetMyTeacherProfileQuery(accountId.Value), cancellationToken));
+	}
+
+	/// <summary>The requests sent to this teacher, newest first.</summary>
+	[HttpGet("requests")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> MyRequests(CancellationToken cancellationToken)
+	{
+		Guid? accountId = CurrentAccountId();
+		if (!accountId.HasValue)
+		{
+			return Unauthorized();
+		}
+		return Ok(await _mediator.Send(new GetMyTeacherRequestsQuery(accountId.Value), cancellationToken));
+	}
+
+	/// <summary>What a teacher may change about their own profile. Publication stays with the admin review.</summary>
+	[HttpPut("profile")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request, CancellationToken cancellationToken)
+	{
+		Guid? accountId = CurrentAccountId();
+		if (!accountId.HasValue)
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new UpdateMyTeacherProfileCommand(accountId.Value, request.Headline ?? string.Empty, request.Bio ?? string.Empty, request.YearsExperience, request.AvailableNow, request.HomeAreaId, request.PhotoUrl), cancellationToken);
+		return NoContent();
+	}
+
+	/// <summary>Creates or updates one price point: subject, grade, area, mode and the hourly price.</summary>
+	[HttpPost("prices")]
+	[Authorize(Roles = "Teacher")]
+	[EnableRateLimiting("public-write")]
+	public async Task<IActionResult> SetPrice([FromBody] SetPriceRequest request, CancellationToken cancellationToken)
+	{
+		Guid? accountId = CurrentAccountId();
+		if (!accountId.HasValue)
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new SetMyTeacherPriceCommand(accountId.Value, request.SubjectId, request.GradeId, request.AreaId, request.Mode, request.PricePerHour), cancellationToken);
+		return NoContent();
+	}
+
+	[HttpDelete("prices")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> RemovePrice([FromQuery] int subjectId, [FromQuery] int gradeId, [FromQuery] int areaId, [FromQuery] int mode, CancellationToken cancellationToken)
+	{
+		Guid? accountId = CurrentAccountId();
+		if (!accountId.HasValue)
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new RemoveMyTeacherPriceCommand(accountId.Value, subjectId, gradeId, areaId, mode), cancellationToken);
+		return NoContent();
 	}
 
 	[HttpPut("settings")]

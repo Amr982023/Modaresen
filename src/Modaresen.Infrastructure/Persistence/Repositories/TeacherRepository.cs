@@ -34,6 +34,23 @@ public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository,
 		return EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherVideo>>((IQueryable<Teacher>)Set, (Expression<Func<Teacher, IReadOnlyCollection<TeacherVideo>>>)((Teacher t) => t.Videos)), (Expression<Func<Teacher, bool>>)((Teacher t) => t.Id == id), cancellationToken);
 	}
 
+	/// <summary>
+	/// The teacher as its owner sees it: everything the teacher area edits, tracked so a price can be
+	/// added or removed in the same request.
+	/// </summary>
+	public Task<Teacher?> GetForOwnerAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return Set
+			.Include((Teacher t) => t.HomeArea)
+			.Include((Teacher t) => t.Prices).ThenInclude((TeacherPrice p) => p.Subject)
+			.Include((Teacher t) => t.Prices).ThenInclude((TeacherPrice p) => p.Grade)
+			.Include((Teacher t) => t.Prices).ThenInclude((TeacherPrice p) => p.Area)
+			.Include((Teacher t) => t.Verifications)
+			.Include((Teacher t) => t.Videos)
+			.Include((Teacher t) => t.Areas).ThenInclude((TeacherArea a) => a.Area)
+			.FirstOrDefaultAsync((Teacher t) => t.Id == id, cancellationToken);
+	}
+
 	public async Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(TeacherSearchCriteria criteria, CancellationToken cancellationToken = default(CancellationToken))
 	{
 		TeacherSearchCriteria criteria2 = criteria;
