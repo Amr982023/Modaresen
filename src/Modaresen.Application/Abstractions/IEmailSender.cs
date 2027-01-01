@@ -1,0 +1,11 @@
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Modaresen.Application.Abstractions;
+
+public interface IEmailSender
+{
+	bool IsConfigured { get; }
+
+	Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default(CancellationToken));
+}

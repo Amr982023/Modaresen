@@ -1,29 +1,40 @@
+using System.Threading;
+using System.Threading.Tasks;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Modaresen.Application.Features.Admin.Auth;
+using Modaresen.Application.Features.Admin.Commands.AdminLogin;
 
 namespace Modaresen.API.Controllers.Admin;
 
 [Route("api/admin/auth")]
 public class AdminAuthController : AdminControllerBase
 {
-    private readonly IMediator _mediator;
+	public record LoginRequest(string Email, string Password);
 
-    public AdminAuthController(IMediator mediator) => _mediator = mediator;
+	private readonly IMediator _mediator;
 
-    public record LoginRequest(string Email, string Password);
+	public AdminAuthController(IMediator mediator)
+	{
+		_mediator = mediator;
+	}
 
-    [HttpPost("login")]
-    [AllowAnonymous]
-    [EnableRateLimiting("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
-    {
-        var result = await _mediator.Send(new AdminLoginCommand(request.Email, request.Password), cancellationToken);
-        return Ok(result);
-    }
+	[HttpPost("login")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
+	{
+		return Ok(await ((ISender)_mediator).Send<AdminLoginResult>((IRequest<AdminLoginResult>)(object)new AdminLoginCommand(request.Email, request.Password), cancellationToken));
+	}
 
-    [HttpGet("me")]
-    public IActionResult Me() => Ok(new { email = AdminEmail, role = "Admin" });
+	[HttpGet("me")]
+	public IActionResult Me()
+	{
+		return Ok(new
+		{
+			email = base.AdminEmail,
+			role = "Admin"
+		});
+	}
 }

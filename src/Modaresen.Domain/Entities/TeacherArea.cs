@@ -1,16 +1,22 @@
+using System;
+
 namespace Modaresen.Domain.Entities;
 
 public class TeacherArea
 {
-    public Guid TeacherId { get; private set; }
-    public int AreaId { get; private set; }
-    public Area? Area { get; private set; }
+	public Guid TeacherId { get; private set; }
 
-    private TeacherArea() { }
+	public int AreaId { get; private set; }
 
-    internal TeacherArea(Guid teacherId, int areaId)
-    {
-        TeacherId = teacherId;
-        AreaId = areaId;
-    }
+	public Area? Area { get; private set; }
+
+	private TeacherArea()
+	{
+	}
+
+	internal TeacherArea(Guid teacherId, int areaId)
+	{
+		TeacherId = teacherId;
+		AreaId = areaId;
+	}
 }

@@ -1,4 +1,9 @@
+using System;
+using System.Security.Claims;
+using System.Threading;
+using System.Threading.Tasks;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Modaresen.Application.Features.Reviews.Commands.CreateReview;
@@ -10,19 +15,24 @@ namespace Modaresen.API.Controllers;
 [EnableRateLimiting("public-write")]
 public class ReviewsController : ControllerBase
 {
-    private readonly IMediator _mediator;
+	public record CreateReviewRequest(Guid ContactRequestId, int Score, string Text);
 
-    public ReviewsController(IMediator mediator) => _mediator = mediator;
+	private readonly IMediator _mediator;
 
-    public record CreateReviewRequest(Guid ContactRequestId, Guid StudentUserId, int Score, string Text);
+	public ReviewsController(IMediator mediator)
+	{
+		_mediator = mediator;
+	}
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateReviewRequest body, CancellationToken cancellationToken)
-    {
-        var id = await _mediator.Send(
-            new CreateReviewCommand(body.ContactRequestId, body.StudentUserId, body.Score, body.Text),
-            cancellationToken);
-
-        return CreatedAtAction(nameof(Create), new { id }, new { id });
-    }
+	[HttpPost]
+	[Authorize(Roles = "Student")]
+	public async Task<IActionResult> Create([FromBody] CreateReviewRequest body, CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		Guid id = await ((ISender)_mediator).Send<Guid>((IRequest<Guid>)new CreateReviewCommand(body.ContactRequestId, result, body.Score, body.Text), cancellationToken);
+		return CreatedAtAction("Create", new { id }, new { id });
+	}
 }

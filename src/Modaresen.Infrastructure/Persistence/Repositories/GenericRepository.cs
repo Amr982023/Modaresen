@@ -1,4 +1,8 @@
+using System;
+using System.Linq;
 using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Modaresen.Domain.Abstractions;
 
@@ -6,21 +10,28 @@ namespace Modaresen.Infrastructure.Persistence.Repositories;
 
 public class GenericRepository<T> : IRepository<T> where T : class
 {
-    protected readonly ModaresenDbContext Context;
-    protected readonly DbSet<T> Set;
+	protected readonly ModaresenDbContext Context;
 
-    public GenericRepository(ModaresenDbContext context)
-    {
-        Context = context;
-        Set = context.Set<T>();
-    }
+	protected readonly DbSet<T> Set;
 
-    public Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Set.FirstOrDefaultAsync(e => EF.Property<Guid>(e, "Id") == id, cancellationToken);
+	public GenericRepository(ModaresenDbContext context)
+	{
+		Context = context;
+		Set = ((DbContext)context).Set<T>();
+	}
 
-    public async Task AddAsync(T entity, CancellationToken cancellationToken = default) =>
-        await Set.AddAsync(entity, cancellationToken);
+	public Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<T>((IQueryable<T>)Set, (Expression<Func<T, bool>>)((T e) => EF.Property<Guid>((object)e, "Id") == id), cancellationToken);
+	}
 
-    public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
-        Set.AnyAsync(predicate, cancellationToken);
+	public async Task AddAsync(T entity, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		await Set.AddAsync(entity, cancellationToken);
+	}
+
+	public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return EntityFrameworkQueryableExtensions.AnyAsync<T>((IQueryable<T>)Set, predicate, cancellationToken);
+	}
 }

@@ -1,83 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Modaresen.Domain.Abstractions;
 using Modaresen.Domain.Entities;
 
 namespace Modaresen.Infrastructure.Persistence.Repositories;
 
-public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository
+public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository, IRepository<Teacher>
 {
-    public TeacherRepository(ModaresenDbContext context) : base(context) { }
+	public TeacherRepository(ModaresenDbContext context)
+		: base(context)
+	{
+	}
 
-    public Task<Teacher?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
-        Set.AsNoTracking()
-            .Include(t => t.HomeArea)
-            .Include(t => t.Prices).ThenInclude(p => p.Subject)
-            .Include(t => t.Prices).ThenInclude(p => p.Grade)
-            .Include(t => t.Prices).ThenInclude(p => p.Area)
-            .Include(t => t.Verifications)
-            .Include(t => t.Areas).ThenInclude(a => a.Area)
-            .FirstOrDefaultAsync(t => t.Slug == slug && t.IsActive, cancellationToken);
+	public Task<Teacher?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		string slug2 = slug;
+		return EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherArea, Area>((IIncludableQueryable<Teacher, IEnumerable<TeacherArea>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherArea>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherVideo>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<VerificationRecord>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Area>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Grade>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Subject>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, Area>(EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)Set), (Expression<Func<Teacher, Area>>)((Teacher t) => t.HomeArea)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Subject>>)((TeacherPrice p) => p.Subject)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Grade>>)((TeacherPrice p) => p.Grade)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Area>>)((TeacherPrice p) => p.Area)), (Expression<Func<Teacher, IReadOnlyCollection<VerificationRecord>>>)((Teacher t) => t.Verifications)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherVideo>>>)((Teacher t) => t.Videos)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherArea>>>)((Teacher t) => t.Areas)), (Expression<Func<TeacherArea, Area>>)((TeacherArea a) => a.Area)), (Expression<Func<Teacher, bool>>)((Teacher t) => t.Slug == slug2 && t.IsActive && (int)t.PublicationStatus == 1), cancellationToken);
+	}
 
-    public async Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(
-        TeacherSearchCriteria criteria,
-        CancellationToken cancellationToken = default)
-    {
-        // Filtering, ordering and paging happen in the database, never in memory.
-        var query = Set.AsNoTracking().Where(t => t.IsActive);
+	public Task<Teacher?> GetWithVerificationsAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<VerificationRecord>>((IQueryable<Teacher>)Set, (Expression<Func<Teacher, IReadOnlyCollection<VerificationRecord>>>)((Teacher t) => t.Verifications)), (Expression<Func<Teacher, bool>>)((Teacher t) => t.Id == id), cancellationToken);
+	}
 
-        if (criteria.SubjectId is not null || criteria.GradeId is not null || criteria.AreaId is not null
-            || criteria.Mode is not null || criteria.MaxPrice is not null)
-        {
-            query = query.Where(t => t.Prices.Any(p =>
-                (criteria.SubjectId == null || p.SubjectId == criteria.SubjectId) &&
-                (criteria.GradeId == null || p.GradeId == criteria.GradeId) &&
-                (criteria.AreaId == null || p.AreaId == criteria.AreaId) &&
-                (criteria.Mode == null || (int)p.Mode == criteria.Mode) &&
-                (criteria.MaxPrice == null || p.PricePerHour <= criteria.MaxPrice)));
-        }
+	public Task<Teacher?> GetWithVideosAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherVideo>>((IQueryable<Teacher>)Set, (Expression<Func<Teacher, IReadOnlyCollection<TeacherVideo>>>)((Teacher t) => t.Videos)), (Expression<Func<Teacher, bool>>)((Teacher t) => t.Id == id), cancellationToken);
+	}
 
-        if (!string.IsNullOrWhiteSpace(criteria.Query))
-        {
-            var term = criteria.Query.Trim();
-            query = query.Where(t => t.Name.Contains(term) || t.Headline.Contains(term));
-        }
+	public async Task<(IReadOnlyList<Teacher> Items, int Total)> SearchAsync(TeacherSearchCriteria criteria, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		TeacherSearchCriteria criteria2 = criteria;
+		IQueryable<Teacher> query = from t in EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)Set)
+			where t.IsActive && (int)t.PublicationStatus == 1
+			select t;
+		if (criteria2.SubjectId.HasValue || criteria2.GradeId.HasValue || criteria2.AreaId.HasValue || criteria2.Mode.HasValue || criteria2.MaxPrice.HasValue)
+		{
+			query = query.Where((Teacher t) => t.Prices.Any((TeacherPrice p) => (criteria2.SubjectId == null || (int?)p.SubjectId == criteria2.SubjectId) && (criteria2.GradeId == null || (int?)p.GradeId == criteria2.GradeId) && (criteria2.AreaId == null || (int?)p.AreaId == criteria2.AreaId) && (criteria2.Mode == null || (int?)(int)p.Mode == criteria2.Mode) && (criteria2.MaxPrice == null || (decimal?)p.PricePerHour <= criteria2.MaxPrice)));
+		}
+		if (!string.IsNullOrWhiteSpace(criteria2.Query))
+		{
+			string term = criteria2.Query.Trim();
+			query = query.Where((Teacher t) => t.Name.Contains(term) || t.Headline.Contains(term));
+		}
+		int total = await EntityFrameworkQueryableExtensions.CountAsync<Teacher>(query, cancellationToken);
+		string sort = criteria2.Sort;
+		IOrderedQueryable<Teacher> orderedQueryable = ((sort == "price_asc") ? query.OrderBy((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour)) : ((!(sort == "price_desc")) ? (from t in query
+			orderby t.RatingAverage descending, t.ReviewCount descending
+			select t) : query.OrderByDescending((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour))));
+		query = orderedQueryable;
+		return (Items: await EntityFrameworkQueryableExtensions.ToListAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<VerificationRecord>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Area>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Grade>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Subject>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>(query.Skip((criteria2.Page - 1) * criteria2.PageSize).Take(criteria2.PageSize), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Subject>>)((TeacherPrice p) => p.Subject)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Grade>>)((TeacherPrice p) => p.Grade)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Area>>)((TeacherPrice p) => p.Area)), (Expression<Func<Teacher, IReadOnlyCollection<VerificationRecord>>>)((Teacher t) => t.Verifications)), cancellationToken), Total: total);
+	}
 
-        var total = await query.CountAsync(cancellationToken);
+	public async Task<IReadOnlyList<Teacher>> GetFeaturedAsync(int take, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return await EntityFrameworkQueryableExtensions.ToListAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<VerificationRecord>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Area>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Grade>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Subject>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((from t in EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)Set)
+			where t.IsActive
+			orderby t.RatingAverage descending, t.ReviewCount descending
+			select t).Take(take), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Subject>>)((TeacherPrice p) => p.Subject)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Grade>>)((TeacherPrice p) => p.Grade)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Area>>)((TeacherPrice p) => p.Area)), (Expression<Func<Teacher, IReadOnlyCollection<VerificationRecord>>>)((Teacher t) => t.Verifications)), cancellationToken);
+	}
 
-        query = criteria.Sort switch
-        {
-            "price_asc" => query.OrderBy(t => t.Prices.Min(p => p.PricePerHour)),
-            "price_desc" => query.OrderByDescending(t => t.Prices.Min(p => p.PricePerHour)),
-            _ => query.OrderByDescending(t => t.RatingAverage).ThenByDescending(t => t.ReviewCount)
-        };
+	public Task<int> CountAsync(CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return EntityFrameworkQueryableExtensions.CountAsync<Teacher>((IQueryable<Teacher>)Set, (Expression<Func<Teacher, bool>>)((Teacher t) => t.IsActive), cancellationToken);
+	}
 
-        var items = await query
-            .Skip((criteria.Page - 1) * criteria.PageSize)
-            .Take(criteria.PageSize)
-            .Include(t => t.Prices).ThenInclude(p => p.Subject)
-            .Include(t => t.Prices).ThenInclude(p => p.Grade)
-            .Include(t => t.Prices).ThenInclude(p => p.Area)
-            .Include(t => t.Verifications)
-            .ToListAsync(cancellationToken);
-
-        return (items, total);
-    }
-
-    public async Task<IReadOnlyList<Teacher>> GetFeaturedAsync(int take, CancellationToken cancellationToken = default) =>
-        await Set.AsNoTracking()
-            .Where(t => t.IsActive)
-            .OrderByDescending(t => t.RatingAverage)
-            .ThenByDescending(t => t.ReviewCount)
-            .Take(take)
-            .Include(t => t.Prices).ThenInclude(p => p.Subject)
-            .Include(t => t.Prices).ThenInclude(p => p.Grade)
-            .Include(t => t.Prices).ThenInclude(p => p.Area)
-            .Include(t => t.Verifications)
-            .ToListAsync(cancellationToken);
-
-    public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
-        Set.CountAsync(t => t.IsActive, cancellationToken);
-
-    public async Task<IReadOnlyList<Teacher>> GetBillableAsync(CancellationToken cancellationToken = default) =>
-        await Set.AsNoTracking().Where(t => !t.IsDeleted).ToListAsync(cancellationToken);
+	public async Task<IReadOnlyList<Teacher>> GetBillableAsync(CancellationToken cancellationToken = default(CancellationToken))
+	{
+		return await EntityFrameworkQueryableExtensions.ToListAsync<Teacher>(from t in EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)Set)
+			where !t.IsDeleted
+			select t, cancellationToken);
+	}
 }

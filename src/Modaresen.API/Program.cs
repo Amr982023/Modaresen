@@ -1,7 +1,17 @@
+using System;
 using System.Text;
+using System.Threading.RateLimiting;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Modaresen.API.Middleware;
 using Modaresen.Application;
@@ -10,117 +20,109 @@ using Modaresen.Infrastructure;
 using Modaresen.Infrastructure.Persistence;
 using Modaresen.Infrastructure.Persistence.Seed;
 
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddControllers();
-builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddMemoryCache();
-
-// Rate limiting: the sign-in form and the public write endpoints are the two places an
-// unauthenticated caller can cost us something, so both are capped per client address.
-builder.Services.AddRateLimiter(options =>
+public class Program
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("login", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 10,
-            Window = TimeSpan.FromMinutes(5),
-            QueueLimit = 0
-        }));
-    options.AddPolicy("public-write", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 20,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
-});
-
-// ---- dashboard authentication -------------------------------------------------
-// The signing key is configuration only: appsettings.Production.json on the server or env vars.
-var jwtKey = builder.Configuration["Auth:JwtKey"];
-if (string.IsNullOrWhiteSpace(jwtKey))
-{
-    if (!builder.Environment.IsDevelopment())
-        throw new InvalidOperationException("Auth:JwtKey is required outside development.");
-    jwtKey = "dev-only-signing-key-modaresen-32chars";
+	public static async Task Main(string[] args)
+	{
+		WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+		builder.Services.AddControllers();
+		builder.Services.AddApplication();
+		builder.Services.AddInfrastructure(builder.Configuration);
+		builder.Services.AddRateLimiter(delegate(RateLimiterOptions options)
+		{
+			options.RejectionStatusCode = 429;
+			options.AddPolicy("login", (HttpContext context) => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", (string _) => new FixedWindowRateLimiterOptions
+			{
+				PermitLimit = 10,
+				Window = TimeSpan.FromMinutes(5.0),
+				QueueLimit = 0
+			}));
+			options.AddPolicy("public-write", (HttpContext context) => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", (string _) => new FixedWindowRateLimiterOptions
+			{
+				PermitLimit = 20,
+				Window = TimeSpan.FromMinutes(1.0),
+				QueueLimit = 0
+			}));
+		});
+		string jwtKey = builder.Configuration["Auth:JwtKey"];
+		if (string.IsNullOrWhiteSpace(jwtKey))
+		{
+			if (!builder.Environment.IsDevelopment())
+			{
+				throw new InvalidOperationException("Auth:JwtKey is required outside development.");
+			}
+			jwtKey = "dev-only-signing-key-modaresen-32chars";
+		}
+		JwtBearerExtensions.AddJwtBearer(builder.Services.AddAuthentication("Bearer"), (Action<JwtBearerOptions>)delegate(JwtBearerOptions options)
+		{
+			//IL_0001: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0006: Unknown result type (might be due to invalid IL or missing references)
+			//IL_000d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0031: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0038: Unknown result type (might be due to invalid IL or missing references)
+			//IL_005c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0063: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0074: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007e: Expected O, but got Unknown
+			//IL_007e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0085: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009e: Expected O, but got Unknown
+			options.TokenValidationParameters = new TokenValidationParameters
+			{
+				ValidateIssuer = true,
+				ValidIssuer = (builder.Configuration["Auth:Issuer"] ?? "modaresen"),
+				ValidateAudience = true,
+				ValidAudience = (builder.Configuration["Auth:Audience"] ?? "modaresen-admin"),
+				ValidateIssuerSigningKey = true,
+				IssuerSigningKey = (SecurityKey)new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+				ValidateLifetime = true,
+				ClockSkew = TimeSpan.FromMinutes(2.0)
+			};
+		});
+		builder.Services.AddAuthorization();
+		builder.Services.Configure(delegate(ForwardedHeadersOptions options)
+		{
+			options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+			options.KnownNetworks.Clear();
+			options.KnownProxies.Clear();
+		});
+		string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+		builder.Services.AddCors(delegate(CorsOptions options)
+		{
+			options.AddPolicy("Frontend", delegate(CorsPolicyBuilder policy)
+			{
+				policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+			});
+		});
+		WebApplication app = builder.Build();
+		app.UseForwardedHeaders();
+		if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+		{
+			using IServiceScope scope = app.Services.CreateScope();
+			ModaresenDbContext db = scope.ServiceProvider.GetRequiredService<ModaresenDbContext>();
+			IPasswordHasher hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+			RelationalDatabaseFacadeExtensions.Migrate(((DbContext)db).Database);
+			await DatabaseSeeder.SeedAsync(db);
+			await DatabaseSeeder.BackfillMediaAsync(db);
+			await AdminSeeder.SeedAsync(db, app.Configuration, hasher);
+		}
+		if (!app.Environment.IsDevelopment())
+		{
+			app.UseHsts();
+		}
+		app.UseMiddleware<SecurityHeadersMiddleware>(Array.Empty<object>());
+		app.UseMiddleware<ExceptionHandlingMiddleware>(Array.Empty<object>());
+		app.UseMiddleware<BlockedIpMiddleware>(Array.Empty<object>());
+		app.UseMiddleware<IdempotencyMiddleware>(Array.Empty<object>());
+		app.UseCors("Frontend");
+		app.UseRateLimiter();
+		app.UseAuthentication();
+		app.UseAuthorization();
+		app.MapControllers();
+		app.MapGet("/health", (Func<IResult>)(() => Results.Ok(new
+		{
+			status = "ok"
+		})));
+		app.Run();
+	}
 }
-
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = builder.Configuration["Auth:Issuer"] ?? "modaresen",
-            ValidateAudience = true,
-            ValidAudience = builder.Configuration["Auth:Audience"] ?? "modaresen-admin",
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(2)
-        };
-    });
-builder.Services.AddAuthorization();
-
-// Shared hosting sits behind a proxy: trust its forwarded headers so the client address
-// and the https scheme are what the app sees. Needed for IP blocking and for generated links.
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
-// CORS for the deployed frontend. The origin comes from configuration, never hardcoded.
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins(allowedOrigins)
-              .AllowAnyHeader()
-              .AllowAnyMethod());
-});
-
-var app = builder.Build();
-
-app.UseForwardedHeaders();
-
-// Shared hosting cannot run `dotnet ef` against the database, so the app migrates and seeds itself
-// on first start when the host configuration asks for it. Off by default.
-if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
-{
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<ModaresenDbContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    db.Database.Migrate();
-    await DatabaseSeeder.SeedAsync(db);
-    await DatabaseSeeder.BackfillMediaAsync(db);
-    await AdminSeeder.SeedAsync(db, app.Configuration, hasher);
-}
-
-if (!app.Environment.IsDevelopment())
-{
-    // One year, and only over https. Browsers ignore it on plain http.
-    app.UseHsts();
-}
-
-app.UseMiddleware<SecurityHeadersMiddleware>();
-app.UseMiddleware<ExceptionHandlingMiddleware>();
-app.UseMiddleware<BlockedIpMiddleware>();
-app.UseCors("Frontend");
-app.UseRateLimiter();
-app.UseAuthentication();
-app.UseAuthorization();
-app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-
-app.Run();
-
-/// <summary>Exposed so integration tests can boot the real host.</summary>
-public partial class Program { }
