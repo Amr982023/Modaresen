@@ -67,6 +67,7 @@ interface ApiProfile extends Omit<ApiCard, "pricePerHour" | "subjectName" | "gra
   videos: { videoId: string; title: string }[];
   phoneIsPublic: boolean;
   phoneNumber: string | null;
+  featured?: boolean;
   reviews: { author: string; score: number; text: string; confirmedAt: string }[];
 }
 
@@ -171,6 +172,7 @@ export async function apiGetTeacher(slug: string): Promise<Teacher | null> {
     videos: (row.videos ?? []).map((v) => ({ videoId: v.videoId, title: v.title })),
     phoneIsPublic: row.phoneIsPublic,
     phoneNumber: row.phoneNumber,
+    featured: row.featured ?? false,
     reviews: row.reviews.map((r, index) => ({
       id: `${row.slug}-review-${index}`,
       author: r.author,

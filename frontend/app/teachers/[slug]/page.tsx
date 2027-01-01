@@ -50,6 +50,7 @@ export default async function TeacherProfilePage({ params }: PageProps) {
               <div className="nm">
                 {teacher.name}
                 {teacher.verified && <VerifiedTick />}
+                {teacher.featured && <span className="tag tag-featured">مميز</span>}
               </div>
               <div className="rl">{teacher.headline}</div>
               <div className="pmeta">

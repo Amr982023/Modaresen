@@ -104,6 +104,8 @@ export interface Teacher {
   phoneIsPublic?: boolean;
   /** Only present when phoneIsPublic is true. */
   phoneNumber?: string | null;
+  /** True while the teacher has a paid featured subscription. Off by default. */
+  featured?: boolean;
 }
 
 /** The flattened shape a result card needs, so a card never receives the whole aggregate. */
