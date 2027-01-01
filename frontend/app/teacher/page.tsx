@@ -158,6 +158,9 @@ export default function TeacherAreaPage() {
         method: "POST",
         body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
       });
+      if (!login?.token) {
+        throw new Error("تعذر الدخول، جرب تاني");
+      }
       window.localStorage.setItem(TOKEN_KEY, login.token);
       setToken(login.token);
       setNotice(mode === "register" ? "اتعمل الحساب، وملفك في انتظار مراجعة الإدارة." : "");
