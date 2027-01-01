@@ -38,6 +38,8 @@ public static class DependencyInjection
 		services.AddSingleton<IEmailVerificationTokens, HmacEmailVerificationTokens>();
 		services.AddScoped<IAdminQueries, AdminQueries>();
 		services.AddScoped<ITeacherQueries, TeacherQueries>();
+		services.AddScoped<IFeaturedQueries, FeaturedQueries>();
+		services.AddSingleton<IFeatureFlags, FeatureFlags>();
 		if ((configuration["Cache:Provider"]?.Trim().ToLowerInvariant() ?? "memory") == "redis")
 		{
 			services.AddSingleton<ICacheService, RedisCacheService>();

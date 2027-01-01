@@ -41,6 +41,10 @@ public class ModaresenDbContext : DbContext
 
 	public DbSet<AdminAuditEntry> AdminAudit => ((DbContext)this).Set<AdminAuditEntry>();
 
+	public DbSet<FeaturedPlan> FeaturedPlans => ((DbContext)this).Set<FeaturedPlan>();
+
+	public DbSet<TeacherSubscription> TeacherSubscriptions => ((DbContext)this).Set<TeacherSubscription>();
+
 	public ModaresenDbContext(DbContextOptions<ModaresenDbContext> options)
 		: base((DbContextOptions)(object)options)
 	{

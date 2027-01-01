@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 using Modaresen.Domain.Abstractions;
 using Modaresen.Domain.Entities;
+using Modaresen.Domain.Enums;
 
 namespace Modaresen.Infrastructure.Persistence.Repositories;
 
@@ -71,9 +72,27 @@ public class TeacherRepository : GenericRepository<Teacher>, ITeacherRepository,
 		}
 		int total = await EntityFrameworkQueryableExtensions.CountAsync<Teacher>(query, cancellationToken);
 		string sort = criteria2.Sort;
-		IOrderedQueryable<Teacher> orderedQueryable = ((sort == "price_asc") ? query.OrderBy((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour)) : ((!(sort == "price_desc")) ? (from t in query
-			orderby t.RatingAverage descending, t.ReviewCount descending
-			select t) : query.OrderByDescending((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour))));
+		IOrderedQueryable<Teacher> orderedQueryable;
+		if (criteria2.FeaturedFirst)
+		{
+			// Paid listings come first, then the sort the visitor asked for.
+			DateTimeOffset now = DateTimeOffset.UtcNow;
+			Expression<Func<Teacher, bool>> featured = (Teacher t) => Context.Set<TeacherSubscription>().Any((TeacherSubscription s) => s.TeacherId == t.Id && s.Status == SubscriptionStatus.Active && s.ExpiresAt != null && s.ExpiresAt > now);
+			orderedQueryable = sort switch
+			{
+				"price_asc" => query.OrderByDescending(featured).ThenBy((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour)),
+				"price_desc" => query.OrderByDescending(featured).ThenByDescending((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour)),
+				_ => query.OrderByDescending(featured).ThenByDescending((Teacher t) => t.RatingAverage).ThenByDescending((Teacher t) => t.ReviewCount)
+			};
+		}
+		else
+		{
+			orderedQueryable = sort == "price_asc"
+				? query.OrderBy((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour))
+				: sort == "price_desc"
+					? query.OrderByDescending((Teacher t) => t.Prices.Min((TeacherPrice p) => p.PricePerHour))
+					: query.OrderByDescending((Teacher t) => t.RatingAverage).ThenByDescending((Teacher t) => t.ReviewCount);
+		}
 		query = orderedQueryable;
 		return (Items: await EntityFrameworkQueryableExtensions.ToListAsync<Teacher>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<VerificationRecord>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Area>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Grade>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>((IQueryable<Teacher>)EntityFrameworkQueryableExtensions.ThenInclude<Teacher, TeacherPrice, Subject>((IIncludableQueryable<Teacher, IEnumerable<TeacherPrice>>)(object)EntityFrameworkQueryableExtensions.Include<Teacher, IReadOnlyCollection<TeacherPrice>>(query.Skip((criteria2.Page - 1) * criteria2.PageSize).Take(criteria2.PageSize), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Subject>>)((TeacherPrice p) => p.Subject)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Grade>>)((TeacherPrice p) => p.Grade)), (Expression<Func<Teacher, IReadOnlyCollection<TeacherPrice>>>)((Teacher t) => t.Prices)), (Expression<Func<TeacherPrice, Area>>)((TeacherPrice p) => p.Area)), (Expression<Func<Teacher, IReadOnlyCollection<VerificationRecord>>>)((Teacher t) => t.Verifications)), cancellationToken), Total: total);
 	}

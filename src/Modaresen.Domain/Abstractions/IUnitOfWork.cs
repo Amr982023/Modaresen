@@ -25,6 +25,8 @@ public interface IUnitOfWork
 
 	IAdminAuditRepository Audit { get; }
 
+	IFeaturedRepository Featured { get; }
+
 	void MarkAdded(object entity);
 
 	void MarkAddedIfNew(object entity);
