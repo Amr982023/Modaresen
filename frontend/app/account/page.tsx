@@ -33,6 +33,12 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 
 export default function AccountPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "register" || requested === "signup") setMode("register");
+    if (requested === "login" || requested === "signin") setMode("login");
+  }, []);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");

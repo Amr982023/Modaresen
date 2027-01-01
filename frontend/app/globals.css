@@ -379,8 +379,10 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 .admin-alert { background: #fef3f2; color: #b42318; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
 .admin-ok { background: #ecfdf3; color: #067647; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
 
-.footer-credit { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #98a2b3; }
-.footer-credit img { height: 38px; width: auto; border-radius: 6px; background: #0A2A43; padding: 3px 6px; }
+.footer-credit { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: #c7cdd6; }
+.footer-credit-label { color: #98a2b3; }
+.footer-credit img { height: 46px; width: auto; border-radius: 8px; background: #fff; padding: 4px 8px; }
+.footer-credit b { font-size: 15px; letter-spacing: .2px; color: #fff; }
 
 .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .admin-stat { background: #fff; border: 1px solid #e6e8ec; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
