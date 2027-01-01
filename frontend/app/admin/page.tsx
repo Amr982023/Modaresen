@@ -1,0 +1,439 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import Logo from "@/components/Logo";
+
+const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
+const TOKEN_KEY = "modaresen.admin.token";
+const NAME_KEY = "modaresen.admin.name";
+
+type Json = Record<string, any>;
+
+const TABS = [
+  { key: "overview", label: "نظرة عامة" },
+  { key: "teachers", label: "المدرسين" },
+  { key: "requests", label: "الطلبات" },
+  { key: "reviews", label: "التقييمات" },
+  { key: "fees", label: "الاشتراكات" },
+  { key: "ips", label: "الحجب" },
+  { key: "audit", label: "السجل" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+export default function AdminPage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [data, setData] = useState<Json | null>(null);
+  const [rows, setRows] = useState<Json[]>([]);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem(TOKEN_KEY);
+    if (stored) {
+      setToken(stored);
+      setName(window.localStorage.getItem(NAME_KEY) ?? "");
+    }
+  }, []);
+
+  const call = useCallback(
+    async (path: string, init: RequestInit = {}) => {
+      const response = await fetch(`${API}${path}`, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          ...(init.headers ?? {}),
+        },
+      });
+
+      if (response.status === 401) {
+        window.localStorage.removeItem(TOKEN_KEY);
+        setToken(null);
+        throw new Error("انتهت الجلسة، سجّل الدخول تاني");
+      }
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        const message = payload?.messages?.[0] ?? payload?.title ?? `فشل الطلب (${response.status})`;
+        throw new Error(message);
+      }
+
+      if (response.status === 204) return null;
+      return (await response.json()) as Json;
+    },
+    [token],
+  );
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (tab === "overview") {
+        const [overview, audit] = await Promise.all([call("/api/admin/overview"), call("/api/admin/audit?take=8")]);
+        setData({ ...overview, audit: Array.isArray(audit) ? audit : [] });
+        setRows([]);
+      } else if (tab === "teachers") {
+        const result = await call("/api/admin/teachers?pageSize=50&sort=recent");
+        setRows(result?.items ?? []);
+      } else if (tab === "requests") {
+        const result = await call("/api/admin/contact-requests?pageSize=50");
+        setRows(result?.items ?? []);
+      } else if (tab === "reviews") {
+        const result = await call("/api/admin/reviews?page=1&pageSize=50");
+        setRows(result?.items ?? []);
+      } else if (tab === "fees") {
+        const [fees, periods] = await Promise.all([call("/api/admin/fees"), call("/api/admin/fees/periods")]);
+        setData({ periods });
+        setRows(Array.isArray(fees) ? fees : []);
+      } else if (tab === "ips") {
+        const result = await call("/api/admin/blocked-ips");
+        setRows(Array.isArray(result) ? result : []);
+      } else if (tab === "audit") {
+        const result = await call("/api/admin/audit?take=50");
+        setRows(Array.isArray(result) ? result : []);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "حصلت مشكلة");
+    } finally {
+      setBusy(false);
+    }
+  }, [call, tab, token]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const signIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API}/api/admin/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) throw new Error("البريد أو كلمة السر غير صحيحة");
+      const body = (await response.json()) as Json;
+      window.localStorage.setItem(TOKEN_KEY, body.token);
+      window.localStorage.setItem(NAME_KEY, body.displayName ?? "");
+      setToken(body.token);
+      setName(body.displayName ?? "");
+      setPassword("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر الدخول");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const act = async (label: string, path: string, init: RequestInit) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await call(path, init);
+      setNotice(`${label} تم`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "فشل الإجراء");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const post = (path: string, body?: Json) =>
+    act("التنفيذ", path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+  if (!token) {
+    return (
+      <main className="container" style={{ maxWidth: 460, padding: "60px 0" }}>
+        <div className="panel">
+          <h3 style={{ justifyContent: "center", marginBottom: 16 }}>لوحة تحكم مدرسين بورسعيد</h3>
+          <form onSubmit={signIn}>
+            <div className="field">
+              <label>البريد الإلكتروني</label>
+              <input className="finput" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>كلمة السر</label>
+              <input className="finput" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            {error && <p className="demo-note" style={{ color: "#b42318" }}>{error}</p>}
+            <button className="btn btn-green" type="submit" disabled={busy} style={{ width: "100%", justifyContent: "center" }}>
+              {busy ? "..." : "دخول"}
+            </button>
+          </form>
+          <p className="demo-note" style={{ marginTop: 12 }}>
+            <Link href="/">رجوع للموقع</Link>
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="admin-shell">
+      <header className="admin-bar">
+        <div className="container admin-bar-in">
+          <Link href="/" aria-label="مدرسين بورسعيد"><Logo /></Link>
+          <div className="admin-who">
+            <span>{name || "مدير المنصة"}</span>
+            <button
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                window.localStorage.removeItem(TOKEN_KEY);
+                setToken(null);
+              }}
+            >
+              خروج
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="container" style={{ paddingTop: 24 }}>
+        <div className="tabs admin-tabs">
+          {TABS.map((item) => (
+            <button key={item.key} className={`tab ${tab === item.key ? "on" : ""}`} onClick={() => setTab(item.key)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="admin-alert">{error}</p>}
+        {notice && <p className="admin-ok">{notice}</p>}
+        {busy && <p className="demo-note">...جارٍ التحميل</p>}
+
+        {tab === "overview" && data && (
+          <>
+            <div className="stats3" style={{ marginBottom: 18 }}>
+              <div className="stat"><b>{data.teachersActive}</b><span>مدرس ظاهر</span></div>
+              <div className="stat"><b>{data.teachersHidden}</b><span>مخفي</span></div>
+              <div className="stat"><b>{data.teachersVerified}</b><span>موثّق</span></div>
+              <div className="stat"><b>{data.requestsPending}</b><span>طلب منتظر</span></div>
+              <div className="stat"><b>{data.requestsConfirmed}</b><span>حصة مؤكدة</span></div>
+              <div className="stat"><b>{Number(data.ratingAverage).toFixed(1)}</b><span>متوسط التقييم</span></div>
+              <div className="stat"><b>{data.feesOutstanding} ج</b><span>مستحق</span></div>
+              <div className="stat"><b>{data.feesCollected} ج</b><span>محصّل</span></div>
+            </div>
+            <div className="panel">
+              <h3>آخر الحركة</h3>
+              <ul className="admin-feed">
+                {(data.audit ?? []).map((row: Json, index: number) => (
+                  <li key={index}>
+                    <b>{row.action}</b>
+                    <span>{row.entityType} — {row.detail}</span>
+                    <em>{new Date(row.createdAt).toLocaleString("ar-EG")}</em>
+                  </li>
+                ))}
+                {(data.audit ?? []).length === 0 && <li className="empty">مفيش حركة مسجلة بعد</li>}
+              </ul>
+            </div>
+          </>
+        )}
+
+        {tab === "teachers" && (
+          <div className="panel">
+            <h3>المدرسين ({rows.length})</h3>
+            <div className="admin-scroll">
+              <table className="admin-table">
+                <thead>
+                  <tr><th>الاسم</th><th>الحالة</th><th>التوثيق</th><th>التقييم</th><th>الرسوم</th><th>إجراءات</th></tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <Link href={`/teachers/${row.slug}`} target="_blank">{row.name}</Link>
+                        <small>{row.homeArea} · {row.yearsExperience} سنة</small>
+                      </td>
+                      <td>{row.isDeleted ? "محذوف" : row.isActive ? "ظاهر" : "مخفي"}</td>
+                      <td>{row.isVerified ? "موثّق" : "غير موثّق"}</td>
+                      <td>{Number(row.rating).toFixed(1)} ({row.reviewCount})</td>
+                      <td>{row.feeStatus ?? "—"}</td>
+                      <td className="admin-actions">
+                        <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/approve`)}>اعتماد</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/reject`, { reason: "غير مكتمل" })}>رفض</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/verification`, { verified: !row.isVerified, detail: "مراجعة الإدارة" })}>
+                          {row.isVerified ? "إلغاء التوثيق" : "توثيق"}
+                        </button>
+                        <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/visibility`, { active: !row.isActive })}>
+                          {row.isActive ? "إخفاء" : "إظهار"}
+                        </button>
+                        {row.isDeleted ? (
+                          <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/restore`)}>استرجاع</button>
+                        ) : (
+                          <button className="btn btn-outline btn-sm" onClick={() => act("الحذف", `/api/admin/teachers/${row.id}`, { method: "DELETE" })}>حذف</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {tab === "requests" && (
+          <div className="panel">
+            <h3>الطلبات ({rows.length})</h3>
+            <div className="admin-scroll">
+              <table className="admin-table">
+                <thead><tr><th>المدرس</th><th>الطالب</th><th>المادة</th><th>المنطقة</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.teacherName}</td>
+                      <td>{row.studentName}</td>
+                      <td>{row.subject} · {row.grade}</td>
+                      <td>{row.area}</td>
+                      <td>{row.status}</td>
+                      <td>{new Date(row.createdAt).toLocaleDateString("ar-EG")}</td>
+                      <td>
+                        {row.status !== "Closed" && (
+                          <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/contact-requests/${row.id}/close`)}>إغلاق</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {tab === "reviews" && (
+          <div className="panel">
+            <h3>التقييمات ({rows.length})</h3>
+            <div className="admin-scroll">
+              <table className="admin-table">
+                <thead><tr><th>المدرس</th><th>الطالب</th><th>النجوم</th><th>النص</th><th></th></tr></thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.teacherName}</td>
+                      <td>{row.studentName}</td>
+                      <td>{row.score}</td>
+                      <td>{row.text}</td>
+                      <td>
+                        <button className="btn btn-outline btn-sm" onClick={() => act("الحذف", `/api/admin/reviews/${row.id}`, { method: "DELETE" })}>حذف</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {tab === "fees" && (
+          <>
+            <FeeForm onApply={(period, amount) => post("/api/admin/fees/apply", { period, amount, dueAt: new Date(Date.now() + 7 * 864e5).toISOString() })} />
+            <div className="panel">
+              <h3>الرسوم ({rows.length})</h3>
+              <div className="admin-scroll">
+                <table className="admin-table">
+                  <thead><tr><th>المدرس</th><th>الفترة</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.teacherName}</td>
+                        <td>{row.period}</td>
+                        <td>{row.amount} ج</td>
+                        <td>{row.status}</td>
+                        <td>
+                          <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/fees/${row.id}/status`, { status: "Paid" })}>مدفوع</button>
+                          <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/fees/${row.id}/status`, { status: "Waived" })}>إعفاء</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === "ips" && (
+          <>
+            <IpForm onBlock={(ip, reason) => post("/api/admin/blocked-ips", { ipAddress: ip, reason })} />
+            <div className="panel">
+              <h3>عناوين محجوبة ({rows.length})</h3>
+              <div className="admin-scroll">
+                <table className="admin-table">
+                  <thead><tr><th>العنوان</th><th>السبب</th><th>بواسطة</th><th></th></tr></thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.ipAddress}</td>
+                        <td>{row.reason}</td>
+                        <td>{row.createdBy}</td>
+                        <td>
+                          <button className="btn btn-outline btn-sm" onClick={() => act("الفك", `/api/admin/blocked-ips/${row.id}`, { method: "DELETE" })}>فك الحجب</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === "audit" && (
+          <div className="panel">
+            <h3>سجل الإدارة ({rows.length})</h3>
+            <ul className="admin-feed">
+              {rows.map((row) => (
+                <li key={row.id}>
+                  <b>{row.action}</b>
+                  <span>{row.entityType} — {row.detail} · {row.adminEmail}</span>
+                  <em>{new Date(row.createdAt).toLocaleString("ar-EG")}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function FeeForm({ onApply }: { onApply: (period: string, amount: number) => void }) {
+  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
+  const [amount, setAmount] = useState("150");
+  return (
+    <div className="panel" style={{ marginBottom: 18 }}>
+      <h3>تطبيق رسوم على فترة</h3>
+      <div className="admin-inline">
+        <div className="field"><label>الفترة</label><input className="finput" value={period} onChange={(e) => setPeriod(e.target.value)} /></div>
+        <div className="field"><label>المبلغ</label><input className="finput" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+        <button className="btn btn-green" onClick={() => onApply(period, Number(amount))}>تطبيق</button>
+      </div>
+    </div>
+  );
+}
+
+function IpForm({ onBlock }: { onBlock: (ip: string, reason: string) => void }) {
+  const [ip, setIp] = useState("");
+  const [reason, setReason] = useState("إساءة استخدام");
+  return (
+    <div className="panel" style={{ marginBottom: 18 }}>
+      <h3>حجب عنوان</h3>
+      <div className="admin-inline">
+        <div className="field"><label>العنوان</label><input className="finput" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="0.0.0.0" /></div>
+        <div className="field"><label>السبب</label><input className="finput" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+        <button className="btn btn-green" onClick={() => ip && onBlock(ip, reason)}>حجب</button>
+      </div>
+    </div>
+  );
+}
