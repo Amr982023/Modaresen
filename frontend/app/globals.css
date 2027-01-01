@@ -456,3 +456,6 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
   .panel { padding: 16px; }
   .profile-layout { padding-top: 12px; }
 }
+
+/* Paid featured badge on a result card. Only rendered when the API says the teacher is featured. */
+.tag-featured{background:#FFF3D6;color:#8A5A00;border-color:#F3DDA8;font-weight:800}

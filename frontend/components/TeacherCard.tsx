@@ -79,6 +79,7 @@ export default function TeacherCard({
     <article className="tcard">
       <div className="ph">
         <img src={card.photo} alt="" />
+        {card.featured && <span className="tag tag-featured">مميز</span>}
         {card.verified && (
           <span className="tag">
             <Check size={9} color="currentColor" /> موثّق

@@ -44,6 +44,7 @@ interface ApiCard {
   gradeName: string;
   areaName: string;
   mode: string;
+  featured?: boolean;
 }
 
 interface ApiPrice {
@@ -91,6 +92,7 @@ const toCard = (row: ApiCard): TeacherCard => ({
   subject: asSubject(row.subjectName),
   grade: asGrade(row.gradeName),
   area: asArea(row.areaName),
+  featured: row.featured ?? false,
 });
 
 async function getJson<T>(path: string): Promise<T> {

@@ -123,6 +123,8 @@ export interface TeacherCard {
   subject: SubjectId;
   grade: GradeId;
   area: AreaId;
+  /** True while the teacher has a paid featured subscription. Off by default. */
+  featured?: boolean;
 }
 
 export type SortKey = "rating" | "price_asc" | "price_desc";
