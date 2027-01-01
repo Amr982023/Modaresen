@@ -433,7 +433,6 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
   .tiles { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .price-tiles { grid-template-columns: 1fr; }
-  .admin-stats { grid-template-columns: 1fr; }
   .hero h1 { font-size: 26px; }
   .hero-media .photo { height: 220px; }
   .page-head h1 { font-size: 24px; }
@@ -459,3 +458,13 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 
 /* Paid featured badge on a result card. Only rendered when the API says the teacher is featured. */
 .tag-featured{background:#FFF3D6;color:#8A5A00;border-color:#F3DDA8;font-weight:800}
+
+/* The dashboard's tables keep their columns readable on a phone by scrolling sideways
+   instead of crushing eight columns into 390px. The stat cards stay two per row. */
+@media (max-width: 700px) {
+  .admin-stats { grid-template-columns: 1fr 1fr; }
+  .admin-stat b { font-size: 22px; }
+  .admin-table { min-width: 720px; }
+  .admin-bar-in { padding: 8px 0; }
+  .admin-tabs .tab { padding: 8px 10px; font-size: 13px; }
+}
