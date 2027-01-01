@@ -79,12 +79,12 @@ public class ModaresenDbContext : DbContext
 	public override int SaveChanges()
 	{
 		StampConcurrencyTokens();
-		return ((DbContext)this).SaveChanges();
+		return base.SaveChanges();
 	}
 
 	public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default(CancellationToken))
 	{
 		StampConcurrencyTokens();
-		return ((DbContext)this).SaveChangesAsync(cancellationToken);
+		return base.SaveChangesAsync(cancellationToken);
 	}
 }
