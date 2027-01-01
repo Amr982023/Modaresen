@@ -53,7 +53,7 @@ public class SmtpEmailSender : IEmailSender
 		SmtpClient client = new SmtpClient();
 		try
 		{
-			await ((MailService)client).ConnectAsync(_options.Host, _options.Port, (SecureSocketOptions)3, cancellationToken);
+			await ((MailService)client).ConnectAsync(_options.Host, _options.Port, _options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
 			if (!string.IsNullOrWhiteSpace(_options.Username))
 			{
 				await ((MailService)client).AuthenticateAsync(_options.Username, _options.Password, cancellationToken);
@@ -61,6 +61,10 @@ public class SmtpEmailSender : IEmailSender
 			await ((MailTransport)client).SendAsync(message, cancellationToken, (ITransferProgress)null);
 			await ((MailService)client).DisconnectAsync(true, cancellationToken);
 			_logger.LogInformation("verification mail sent to {Domain}", to.Split('@').LastOrDefault());
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "smtp send failed");
 		}
 		finally
 		{
