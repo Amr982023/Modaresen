@@ -1,11 +1,13 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Modaresen.Application.Features.Reviews.Commands.CreateReview;
 
 namespace Modaresen.API.Controllers;
 
 [ApiController]
 [Route("api/reviews")]
+[EnableRateLimiting("public-write")]
 public class ReviewsController : ControllerBase
 {
     private readonly IMediator _mediator;

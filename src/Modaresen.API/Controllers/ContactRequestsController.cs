@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Modaresen.Application.Features.ContactRequests.Commands.AcceptContactRequest;
 using Modaresen.Application.Features.ContactRequests.Commands.ConfirmInteraction;
 using Modaresen.Application.Features.ContactRequests.Commands.CreateContactRequest;
@@ -8,6 +9,7 @@ namespace Modaresen.API.Controllers;
 
 [ApiController]
 [Route("api/contact-requests")]
+[EnableRateLimiting("public-write")]
 public class ContactRequestsController : ControllerBase
 {
     private readonly IMediator _mediator;

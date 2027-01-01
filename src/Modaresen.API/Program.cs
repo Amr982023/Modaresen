@@ -17,6 +17,29 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddMemoryCache();
 
+// Rate limiting: the sign-in form and the public write endpoints are the two places an
+// unauthenticated caller can cost us something, so both are capped per client address.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(5),
+            QueueLimit = 0
+        }));
+    options.AddPolicy("public-write", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
 // ---- dashboard authentication -------------------------------------------------
 // The signing key is configuration only: appsettings.Production.json on the server or env vars.
 var jwtKey = builder.Configuration["Auth:JwtKey"];
@@ -81,9 +104,17 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await AdminSeeder.SeedAsync(db, app.Configuration, hasher);
 }
 
+if (!app.Environment.IsDevelopment())
+{
+    // One year, and only over https. Browsers ignore it on plain http.
+    app.UseHsts();
+}
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<BlockedIpMiddleware>();
 app.UseCors("Frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
