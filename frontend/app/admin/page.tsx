@@ -16,6 +16,7 @@ const TABS = [
   { key: "requests", label: "الطلبات" },
   { key: "reviews", label: "التقييمات" },
   { key: "fees", label: "الاشتراكات" },
+  { key: "featured", label: "الباقات المميزة" },
   { key: "ips", label: "الحجب" },
   { key: "audit", label: "السجل" },
 ] as const;
@@ -39,6 +40,7 @@ export default function AdminPage() {
   const [data, setData] = useState<Json | null>(null);
   const [rows, setRows] = useState<Json[]>([]);
   const [areas, setAreas] = useState<{ id: number; name: string }[]>([]);
+  const [teachers, setTeachers] = useState<Json[]>([]);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -100,6 +102,14 @@ export default function AdminPage() {
       } else if (tab === "reviews") {
         const result = await call("/api/admin/reviews?page=1&pageSize=50");
         setRows(result?.items ?? []);
+      } else if (tab === "featured") {
+        const [featured, teacherList] = await Promise.all([
+          call("/api/admin/featured"),
+          call("/api/admin/teachers?pageSize=50"),
+        ]);
+        setData(featured);
+        setTeachers(teacherList?.items ?? []);
+        setRows([]);
       } else if (tab === "fees") {
         const [fees, periods] = await Promise.all([call("/api/admin/fees"), call("/api/admin/fees/periods")]);
         setData({ periods });
@@ -365,6 +375,94 @@ export default function AdminPage() {
           </div>
         )}
 
+        {tab === "featured" && data && (
+          <>
+            {!data.enabled && (
+              <p className="admin-alert">
+                الباقات المميزة مقفولة. الباقات والاشتراكات بتتحفظ هنا، لكنها مش بتظهر للمدرسين ولا بتأثر على
+                الترتيب غير لما تتفتح من إعدادات السيرفر (Features:Featured:Enabled).
+              </p>
+            )}
+            <FeaturedPlanForm onCreate={(body) => post("/api/admin/featured/plans", body)} />
+            <div className="panel">
+              <h3>الباقات ({Array.isArray(data.plans) ? data.plans.length : 0})</h3>
+              <div className="admin-scroll">
+                <table className="admin-table">
+                  <thead>
+                    <tr><th>الاسم</th><th>السعر</th><th>المدة</th><th>بتدّي إيه</th><th>الحالة</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {(data.plans ?? []).map((plan: Json) => (
+                      <tr key={plan.id}>
+                        <td>{plan.name}</td>
+                        <td>{plan.price} ج</td>
+                        <td>{plan.durationDays} يوم</td>
+                        <td>{plan.grants || "—"}</td>
+                        <td>{plan.isActive ? "متاحة" : "موقوفة"}</td>
+                        <td>
+                          <button
+                            className="btn btn-outline btn-sm"
+                            onClick={() => post(`/api/admin/featured/plans/${plan.id}/active`, { active: !plan.isActive })}
+                          >
+                            {plan.isActive ? "إيقاف" : "تشغيل"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {(data.plans ?? []).length === 0 && (
+                      <tr><td colSpan={6}>مفيش باقات لسه. اعمل واحدة من فوق.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <GrantSubscriptionForm
+              plans={data.plans ?? []}
+              teachers={teachers}
+              onGrant={(body) => post("/api/admin/featured/subscriptions/grant", body)}
+            />
+
+            <div className="panel">
+              <h3>طلبات الاشتراك ({Array.isArray(data.subscriptions) ? data.subscriptions.length : 0})</h3>
+              <div className="admin-scroll">
+                <table className="admin-table">
+                  <thead>
+                    <tr><th>المدرس</th><th>الباقة</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th>بينتهي</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {(data.subscriptions ?? []).map((row: Json) => (
+                      <tr key={row.id}>
+                        <td>{row.teacherName}</td>
+                        <td>{row.planName}</td>
+                        <td>{row.pricePaid} ج</td>
+                        <td>{row.paymentReference}</td>
+                        <td>{row.status}</td>
+                        <td>{row.expiresAt ? new Date(row.expiresAt).toLocaleDateString("ar-EG") : "—"}</td>
+                        <td className="admin-actions">
+                          {row.status === "PendingPayment" && (
+                            <>
+                              <button className="btn btn-green btn-sm" onClick={() => post(`/api/admin/featured/subscriptions/${row.id}/confirm`, { activate: true, note: "" })}>
+                                تأكيد الدفع
+                              </button>
+                              <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/featured/subscriptions/${row.id}/confirm`, { activate: false, note: "التحويل مش موجود" })}>
+                                رفض
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                    {(data.subscriptions ?? []).length === 0 && (
+                      <tr><td colSpan={7}>مفيش اشتراكات لسه.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
         {tab === "fees" && (
           <>
             <FeeForm onApply={(period, amount) => post("/api/admin/fees/apply", { period, amount, dueAt: new Date(Date.now() + 7 * 864e5).toISOString() })} />
@@ -566,6 +664,86 @@ function IpForm({ onBlock }: { onBlock: (ip: string, reason: string) => void }) 
         <div className="field"><label>السبب</label><input className="finput" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
         <button className="btn btn-green" onClick={() => ip && onBlock(ip, reason)}>حجب</button>
       </div>
+    </div>
+  );
+}
+
+
+function FeaturedPlanForm({ onCreate }: { onCreate: (body: Json) => void }) {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("150");
+  const [days, setDays] = useState("30");
+  const [grants, setGrants] = useState("شارة مميز وترتيب أول في نتايج البحث");
+  return (
+    <div className="panel" style={{ marginBottom: 18 }}>
+      <h3>باقة جديدة</h3>
+      <div className="admin-grid2">
+        <div className="field"><label>اسم الباقة</label><input className="finput" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="field"><label>السعر (جنيه)</label><input className="finput" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+        <div className="field"><label>المدة (أيام)</label><input className="finput" value={days} onChange={(e) => setDays(e.target.value)} /></div>
+        <div className="field"><label>بتدّي إيه</label><input className="finput" value={grants} onChange={(e) => setGrants(e.target.value)} /></div>
+      </div>
+      <button
+        className="btn btn-green"
+        style={{ marginTop: 10 }}
+        disabled={!name.trim()}
+        onClick={() => {
+          onCreate({ name: name.trim(), price: Number(price), durationDays: Number(days), grants, sortOrder: 0 });
+          setName("");
+        }}
+      >
+        إضافة الباقة
+      </button>
+      <p className="demo-note">مفيش سعر ثابت في الكود: السعر والمدة اللي تكتبهم هنا هما اللي بيتعرضوا.</p>
+    </div>
+  );
+}
+
+function GrantSubscriptionForm({
+  plans,
+  teachers,
+  onGrant,
+}: {
+  plans: Json[];
+  teachers: Json[];
+  onGrant: (body: Json) => void;
+}) {
+  const [teacherId, setTeacherId] = useState("");
+  const [planId, setPlanId] = useState("");
+  const [note, setNote] = useState("دفع كاش");
+  if (plans.length === 0) return null;
+  return (
+    <div className="panel" style={{ marginBottom: 18 }}>
+      <h3>منح باقة لمدرس (دفع في المكتب)</h3>
+      <div className="admin-grid2">
+        <div className="field">
+          <label>المدرس</label>
+          <select className="finput" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+            <option value="">اختار</option>
+            {teachers.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label>الباقة</label>
+          <select className="finput" value={planId} onChange={(e) => setPlanId(e.target.value)}>
+            <option value="">اختار</option>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>{p.name} — {p.price} ج</option>
+            ))}
+          </select>
+        </div>
+        <div className="field"><label>ملاحظة</label><input className="finput" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      </div>
+      <button
+        className="btn btn-green"
+        style={{ marginTop: 10 }}
+        disabled={!teacherId || !planId}
+        onClick={() => onGrant({ teacherId, planId, note })}
+      >
+        منح وتفعيل
+      </button>
     </div>
   );
 }
