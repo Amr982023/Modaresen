@@ -378,3 +378,6 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 .admin-inline .field { margin: 0; min-width: 160px; }
 .admin-alert { background: #fef3f2; color: #b42318; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
 .admin-ok { background: #ecfdf3; color: #067647; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+
+.footer-credit { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #98a2b3; }
+.footer-credit img { height: 38px; width: auto; border-radius: 6px; background: #0A2A43; padding: 3px 6px; }

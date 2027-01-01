@@ -45,7 +45,10 @@ export default function Footer() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 مدرسين بورسعيد</span>
-          <span className="demo-note">نموذج تصميم · كل الأسماء والصور والأسعار والتقييمات تجريبية</span>
+          <span className="footer-credit">
+            <span>صُنع بواسطة</span>
+            <img src="/img/novexus.png" alt="Novexus Solutions" />
+          </span>
         </div>
       </div>
     </footer>
