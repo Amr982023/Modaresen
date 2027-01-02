@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Star, VerifiedTick, Check } from "./Icons";
+import Avatar from "./Avatar";
 import { areaName, gradeName, modeName, stageName, subjectName } from "@/lib/taxonomy";
 import type { TeacherCard as Card } from "@/lib/types";
 
@@ -65,7 +66,7 @@ export default function TeacherCard({
     return (
       <article className="rcard">
         <div className="ph">
-          <img src={card.photo} alt="" />
+          <Avatar src={card.photo} name={card.name} />
         </div>
         {body}
         <Link className="btn-contact" href={href}>
@@ -78,7 +79,7 @@ export default function TeacherCard({
   return (
     <article className="tcard">
       <div className="ph">
-        <img src={card.photo} alt="" />
+        <Avatar src={card.photo} name={card.name} />
         {card.featured && <span className="tag tag-featured">مميز</span>}
         {card.verified && (
           <span className="tag">

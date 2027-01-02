@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
+import Avatar from "@/components/Avatar";
+import SafeImage from "@/components/SafeImage";
 import Footer from "@/components/Footer";
 import { Check, Pin, Star, VerifiedTick } from "@/components/Icons";
 import VideoEmbed from "@/components/VideoEmbed";
@@ -37,14 +39,14 @@ export default async function TeacherProfilePage({ params }: PageProps) {
       <Header active="teachers" />
 
       <div className="cover">
-        <img src={teacher.cover} alt="" />
+        <SafeImage src={teacher.cover} alt="" />
       </div>
 
       <div className="profile-wrap">
         <div className="container">
           <div className="phead">
             <div className="pavatar">
-              <img src={teacher.photo} alt="" />
+              <Avatar src={teacher.photo} name={teacher.name} />
             </div>
             <div className="pmain">
               <div className="nm">

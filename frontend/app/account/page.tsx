@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -31,14 +32,20 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   Cancelled: { label: "ملغي", tone: "off" }
 };
 
-export default function AccountPage() {
+function AccountContent() {
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [justAuthed, setJustAuthed] = useState(false);
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const explicitTab =
+    requestedTab === "register" || requestedTab === "signup" || requestedTab === "login" || requestedTab === "signin";
 
+  // The header buttons land here with ?tab=..., including when the page is already open:
+  // reading the parameter from the router keeps the tab in step with the URL.
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("tab");
-    if (requested === "register" || requested === "signup") setMode("register");
-    if (requested === "login" || requested === "signin") setMode("login");
-  }, []);
+    if (requestedTab === "register" || requestedTab === "signup") setMode("register");
+    if (requestedTab === "login" || requestedTab === "signin") setMode("login");
+  }, [requestedTab]);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -84,6 +91,7 @@ export default function AccountPage() {
       const data = await response.json();
       window.localStorage.setItem(TOKEN_KEY, data.token);
       window.localStorage.setItem(NAME_KEY, data.displayName);
+      setJustAuthed(true);
       await loadHistory(data.token);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "حصلت مشكلة، حاول تاني");
@@ -103,7 +111,7 @@ export default function AccountPage() {
     <>
       <Header active="teachers" />
       <div className="container" style={{ padding: "34px 0 60px", maxWidth: 900 }}>
-        {!signedIn ? (
+        {!signedIn || (explicitTab && !justAuthed) ? (
           <div className="account-card">
             <div className="acc-tabs">
               <button className={mode === "login" ? "on" : ""} onClick={() => setMode("login")} type="button">تسجيل الدخول</button>
@@ -185,5 +193,13 @@ export default function AccountPage() {
       </div>
       <Footer />
     </>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense fallback={null}>
+      <AccountContent />
+    </Suspense>
   );
 }
