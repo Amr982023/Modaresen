@@ -51,6 +51,7 @@ Configuration (environment variables or `appsettings.Development.json`):
 | `Database__MigrateOnStartup` | `true` applies migrations and seeds on start (used on shared hosting) |
 | `Auth__JwtKey` | Signing key for dashboard tokens, 32+ characters |
 | `Admin__Email`, `Admin__Password` | First dashboard account, created on start when both are set |
+| `Features__Featured__Enabled` | `false` keeps the paid featured package off: plans, subscriptions, badges and the ordering boost are all ignored until it is `true` |
 
 Tests:
 
@@ -64,6 +65,19 @@ The dashboard lives at `/admin` in the frontend and talks only to `/api/admin/*`
 bearer token with the `Admin` role. It covers the overview counts, teacher management (verify,
 hide, edit, delete, restore), the per-period fee with who paid and who still owes, review
 moderation, contact requests and blocked addresses.
+
+## Teacher area
+
+`/teacher` is where a teacher registers, signs in and manages their own profile: headline, bio,
+areas, price points (subject, grade, area, mode and hourly price), YouTube videos, the phone and
+whether it is public. It also lists the contact requests sent to them with an accept action, and
+shows the publication status with the rejection reason when there is one. A new profile is
+`PendingReview` and stays out of search until an admin approves it, and a profile with no price
+never appears in search at all.
+
+The paid package lives inside the same page: the plans the admin defines, and a Vodafone Cash
+reference the teacher sends, which an admin confirms in the dashboard. Nothing about it is visible
+while `Features__Featured__Enabled` is off.
 
 ## Data
 
