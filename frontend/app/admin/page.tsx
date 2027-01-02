@@ -23,11 +23,29 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-const PUBLICATION: Record<string, string> = {
+const STATUS_AR: Record<string, string> = {
   Approved: "معتمد",
   PendingReview: "منتظر المراجعة",
   Rejected: "مرفوض",
+  Suspended: "موقوف",
+  PendingTeacher: "منتظر رد المدرس",
+  Accepted: "المدرس قبل",
+  Confirmed: "الحصة اتأكدت",
+  Declined: "المدرس اعتذر",
+  Cancelled: "ملغي",
+  Closed: "مغلق",
+  Due: "مستحق",
+  Paid: "مدفوع",
+  Waived: "معفي",
+  PendingPayment: "مستني التحويل",
+  Active: "نشط",
+  Expired: "منتهي",
+  none: "—",
 };
+
+const ar = (value: string | null | undefined) => (value ? STATUS_AR[value] ?? value : "—");
+
+const PUBLICATION = STATUS_AR;
 
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -42,6 +60,10 @@ export default function AdminPage() {
   const [areas, setAreas] = useState<{ id: number; name: string }[]>([]);
   const [teachers, setTeachers] = useState<Json[]>([]);
   const [notice, setNotice] = useState("");
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const [total, setTotal] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const stored = window.localStorage.getItem(TOKEN_KEY);
@@ -83,7 +105,10 @@ export default function AdminPage() {
   const load = useCallback(async () => {
     if (!token) return;
     setBusy(true);
+    setLoading(true);
     setError("");
+    const q = query.trim();
+    const paged = q ? `&q=${encodeURIComponent(q)}` : "";
     try {
       if (tab === "overview") {
         const [overview, audit] = await Promise.all([call("/api/admin/overview"), call("/api/admin/audit?take=8")]);
@@ -91,17 +116,20 @@ export default function AdminPage() {
         setRows([]);
       } else if (tab === "teachers") {
         const [result, lookups] = await Promise.all([
-          call("/api/admin/teachers?pageSize=50"),
+          call(`/api/admin/teachers?page=${page}&pageSize=25${paged}`),
           call("/api/admin/lookups"),
         ]);
         setRows(result?.items ?? []);
+        setTotal(typeof result?.total === "number" ? result.total : (result?.items?.length ?? 0));
         setAreas(Array.isArray(lookups?.areas) ? lookups.areas : []);
       } else if (tab === "requests") {
-        const result = await call("/api/admin/contact-requests?pageSize=50");
+        const result = await call(`/api/admin/contact-requests?page=${page}&pageSize=25${paged}`);
         setRows(result?.items ?? []);
+        setTotal(typeof result?.total === "number" ? result.total : (result?.items?.length ?? 0));
       } else if (tab === "reviews") {
-        const result = await call("/api/admin/reviews?page=1&pageSize=50");
+        const result = await call(`/api/admin/reviews?page=${page}&pageSize=25${paged}`);
         setRows(result?.items ?? []);
+        setTotal(typeof result?.total === "number" ? result.total : (result?.items?.length ?? 0));
       } else if (tab === "featured") {
         const [featured, teacherList] = await Promise.all([
           call("/api/admin/featured"),
@@ -125,8 +153,15 @@ export default function AdminPage() {
       setError(e instanceof Error ? e.message : "حصلت مشكلة");
     } finally {
       setBusy(false);
+      setLoading(false);
     }
-  }, [call, tab, token]);
+  }, [call, tab, token, page, query]);
+
+  useEffect(() => {
+    setPage(1);
+    setQuery("");
+    setTotal(null);
+  }, [tab]);
 
   useEffect(() => {
     void load();
@@ -247,7 +282,8 @@ export default function AdminPage() {
 
         {error && <p className="admin-alert">{error}</p>}
         {notice && <p className="admin-ok">{notice}</p>}
-        {busy && <p className="demo-note">...جارٍ التحميل</p>}
+        {loading && <p className="demo-note">بنجيب البيانات…</p>}
+        {error && <p className="admin-alert">{error}</p>}
 
         {tab === "overview" && data && (
           <>
@@ -277,11 +313,43 @@ export default function AdminPage() {
           </>
         )}
 
+        {(tab === "teachers" || tab === "requests" || tab === "reviews") && (
+          <div className="admin-toolbar">
+            <input
+              className="finput"
+              placeholder="دوّر بالاسم أو البريد"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+            />
+            <div className="admin-pager">
+              <button className="btn btn-outline btn-sm" type="button" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                السابق
+              </button>
+              <span className="field-note">
+                صفحة {page}
+                {total !== null ? ` · ${total} صف` : ""}
+              </span>
+              <button
+                className="btn btn-outline btn-sm"
+                type="button"
+                disabled={loading || (total !== null && page * 25 >= total)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                التالي
+              </button>
+            </div>
+          </div>
+        )}
+
         {tab === "teachers" && (
           <>
             <CreateTeacherForm areas={areas} busy={busy} onCreate={createTeacher} />
             <div className="panel">
-              <h3>المدرسين ({rows.length})</h3>
+              <h3>المدرسين ({total ?? rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
             <div className="admin-scroll">
               <table className="admin-table">
                 <thead>
@@ -295,10 +363,10 @@ export default function AdminPage() {
                         <small>{row.homeArea} · {row.yearsExperience} سنة</small>
                       </td>
                       <td>{row.isDeleted ? "محذوف" : row.isActive ? "ظاهر" : "مخفي"}</td>
-                      <td>{PUBLICATION[row.publicationStatus] ?? row.publicationStatus ?? "—"}</td>
+                      <td>{ar(row.publicationStatus)}</td>
                       <td>{row.isVerified ? "موثّق" : "غير موثّق"}</td>
                       <td>{Number(row.rating).toFixed(1)} ({row.reviewCount})</td>
-                      <td>{row.feeStatus && row.feeStatus !== "none" ? row.feeStatus : "—"}</td>
+                      <td>{ar(row.feeStatus)}</td>
                       <td className="admin-actions">
                         <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/approve`)}>اعتماد</button>
                         <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/teachers/${row.id}/reject`, { reason: "غير مكتمل" })}>رفض</button>
@@ -325,7 +393,8 @@ export default function AdminPage() {
 
         {tab === "requests" && (
           <div className="panel">
-            <h3>الطلبات ({rows.length})</h3>
+            <h3>الطلبات ({total ?? rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
             <div className="admin-scroll">
               <table className="admin-table">
                 <thead><tr><th>المدرس</th><th>الطالب</th><th>المادة</th><th>المنطقة</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
@@ -336,7 +405,7 @@ export default function AdminPage() {
                       <td>{row.studentName}</td>
                       <td>{row.subject} · {row.grade}</td>
                       <td>{row.area}</td>
-                      <td>{row.status}</td>
+                      <td>{ar(row.status)}</td>
                       <td>{new Date(row.createdAt).toLocaleDateString("ar-EG")}</td>
                       <td>
                         {row.status !== "Closed" && (
@@ -353,7 +422,8 @@ export default function AdminPage() {
 
         {tab === "reviews" && (
           <div className="panel">
-            <h3>التقييمات ({rows.length})</h3>
+            <h3>التقييمات ({total ?? rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
             <div className="admin-scroll">
               <table className="admin-table">
                 <thead><tr><th>المدرس</th><th>الطالب</th><th>النجوم</th><th>النص</th><th></th></tr></thead>
@@ -437,7 +507,7 @@ export default function AdminPage() {
                         <td>{row.planName}</td>
                         <td>{row.pricePaid} ج</td>
                         <td>{row.paymentReference}</td>
-                        <td>{row.status}</td>
+                        <td>{ar(row.status)}</td>
                         <td>{row.expiresAt ? new Date(row.expiresAt).toLocaleDateString("ar-EG") : "—"}</td>
                         <td className="admin-actions">
                           {row.status === "PendingPayment" && (
@@ -468,6 +538,7 @@ export default function AdminPage() {
             <FeeForm onApply={(period, amount) => post("/api/admin/fees/apply", { period, amount, dueAt: new Date(Date.now() + 7 * 864e5).toISOString() })} />
             <div className="panel">
               <h3>الرسوم ({rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
               <div className="admin-scroll">
                 <table className="admin-table">
                   <thead><tr><th>المدرس</th><th>الفترة</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead>
@@ -477,7 +548,7 @@ export default function AdminPage() {
                         <td>{row.teacherName}</td>
                         <td>{row.period}</td>
                         <td>{row.amount} ج</td>
-                        <td>{row.status}</td>
+                        <td>{ar(row.status)}</td>
                         <td>
                           <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/fees/${row.id}/status`, { status: "Paid" })}>مدفوع</button>
                           <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/fees/${row.id}/status`, { status: "Waived" })}>إعفاء</button>
@@ -496,6 +567,7 @@ export default function AdminPage() {
             <IpForm onBlock={(ip, reason) => post("/api/admin/blocked-ips", { ipAddress: ip, reason })} />
             <div className="panel">
               <h3>عناوين محجوبة ({rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
               <div className="admin-scroll">
                 <table className="admin-table">
                   <thead><tr><th>العنوان</th><th>السبب</th><th>بواسطة</th><th></th></tr></thead>
@@ -520,6 +592,7 @@ export default function AdminPage() {
         {tab === "audit" && (
           <div className="panel">
             <h3>سجل الإدارة ({rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش بيانات في القسم ده.</p>}
             <ul className="admin-feed">
               {rows.map((row) => (
                 <li key={row.id}>

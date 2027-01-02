@@ -551,3 +551,9 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 .req-grid .k{font-size:11.5px;color:var(--muted);font-weight:700}
 .req-grid .v{font-size:14px;font-weight:700;color:var(--navy)}
 @media(max-width:640px){.req-grid{grid-template-columns:1fr}}
+
+/* Admin toolbar: search box and pager above the paged tables. */
+.admin-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:14px 0}
+.admin-toolbar .finput{max-width:280px}
+.admin-pager{display:flex;align-items:center;gap:8px}
+@media(max-width:640px){.admin-toolbar{flex-direction:column;align-items:stretch}.admin-toolbar .finput{max-width:none}}
