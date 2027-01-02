@@ -35,7 +35,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 function AccountContent() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [justAuthed, setJustAuthed] = useState(false);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
@@ -60,6 +60,11 @@ function AccountContent() {
   const [reviewText, setReviewText] = useState("");
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
+  const [forgotSent, setForgotSent] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   const loadHistory = async (token: string) => {
     const response = await fetch(`${baseUrl}/api/student-accounts/me`, {
@@ -108,6 +113,74 @@ function AccountContent() {
   };
 
   const token = () => window.localStorage.getItem(TOKEN_KEY) ?? "";
+
+  const sendForgot = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await fetch(`${baseUrl}/api/student-accounts/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      setForgotSent(true);
+    } catch {
+      setError("حصلت مشكلة، حاول تاني");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveName = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setProfileNotice(null);
+    setError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/student-accounts/me`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ displayName: newName })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.messages?.[0] ?? "تعذر حفظ الاسم");
+      }
+      window.localStorage.setItem(NAME_KEY, newName);
+      setProfileNotice("اتحفظ الاسم الجديد.");
+      await loadHistory(token());
+    } catch (nameError) {
+      setError(nameError instanceof Error ? nameError.message : "تعذر حفظ الاسم");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setProfileNotice(null);
+    setError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/student-accounts/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.messages?.[0] ?? "تعذر تغيير كلمة السر");
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setProfileNotice("اتغيرت كلمة السر.");
+    } catch (passwordError) {
+      setError(passwordError instanceof Error ? passwordError.message : "تعذر تغيير كلمة السر");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const confirmLesson = async (requestId: string) => {
     setRowBusy(requestId);
@@ -168,9 +241,26 @@ function AccountContent() {
         {!signedIn || (explicitTab && !justAuthed) ? (
           <div className="account-card">
             <div className="acc-tabs">
-              <button className={mode === "login" ? "on" : ""} onClick={() => setMode("login")} type="button">تسجيل الدخول</button>
+              <button className={mode !== "register" ? "on" : ""} onClick={() => setMode("login")} type="button">تسجيل الدخول</button>
               <button className={mode === "register" ? "on" : ""} onClick={() => setMode("register")} type="button">حساب جديد</button>
             </div>
+            {mode === "forgot" ? (
+              <form onSubmit={sendForgot} className="acc-form">
+                <p className="field-note">اكتب بريدك وهنبعتلك رابط تختار منه كلمة سر جديدة.</p>
+                <label>
+                  البريد الإلكتروني
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
+                </label>
+                {forgotSent && <p className="admin-ok">لو البريد ده مسجل عندنا، رابط التغيير وصلك. بص على صندوق الوارد.</p>}
+                {error && <p className="rf-error">{error}</p>}
+                <button className="btn btn-green" type="submit" disabled={busy}>
+                  {busy ? "لحظة…" : "ابعت رابط التغيير"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setMode("login")}>
+                  رجوع لتسجيل الدخول
+                </button>
+              </form>
+            ) : (
             <form onSubmit={submit} className="acc-form">
               {mode === "register" && (
                 <label>
@@ -195,7 +285,13 @@ function AccountContent() {
                   هنبعت لك رسالة لتأكيد بريدك. لازم تأكده علشان تبعت طلبات أو تكتب تقييمات.
                 </p>
               )}
+              {mode === "login" && (
+                <button className="link-btn" type="button" onClick={() => setMode("forgot")}>
+                  نسيت كلمة السر؟
+                </button>
+              )}
             </form>
+            )}
           </div>
         ) : (
           <>
@@ -208,6 +304,54 @@ function AccountContent() {
             </div>
 
             {rowError && <p className="rf-error">{rowError}</p>}
+            {profileNotice && <p className="admin-ok">{profileNotice}</p>}
+
+            <div className="panel">
+              <h3>بياناتك</h3>
+              <form onSubmit={saveName} style={{ marginBottom: 18 }}>
+                <label className="field-note" htmlFor="displayName">الاسم اللي بيظهر للمدرس</label>
+                <input
+                  className="finput"
+                  id="displayName"
+                  value={newName || (history?.displayName ?? "")}
+                  onChange={(e) => setNewName(e.target.value)}
+                  minLength={3}
+                  required
+                />
+                <button className="btn btn-outline btn-sm" type="submit" disabled={busy} style={{ marginTop: 8 }}>
+                  حفظ الاسم
+                </button>
+              </form>
+              <form onSubmit={savePassword}>
+                <label className="field-note" htmlFor="currentPassword">كلمة السر الحالية</label>
+                <input
+                  className="finput"
+                  id="currentPassword"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                  dir="ltr"
+                />
+                <label className="field-note" htmlFor="newPassword" style={{ marginTop: 8 }}>كلمة السر الجديدة</label>
+                <input
+                  className="finput"
+                  id="newPassword"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  dir="ltr"
+                />
+                <button className="btn btn-outline btn-sm" type="submit" disabled={busy} style={{ marginTop: 8 }}>
+                  تغيير كلمة السر
+                </button>
+              </form>
+              <p className="field-note" style={{ marginTop: 12 }}>
+                لحذف حسابك، كلّمنا على واتساب من رابط التواصل تحت، وبنحذف الحساب وبياناته.
+              </p>
+            </div>
 
             <div className="panel">
               <h3>طلباتي</h3>
@@ -220,6 +364,7 @@ function AccountContent() {
                       <div>
                         <Link href={`/teachers/${request.teacherSlug}`}><b>{request.teacherName}</b></Link>
                         <span className="muted"> · {new Date(request.createdAt).toLocaleDateString("ar-EG")}</span>
+                        <div><Link className="link-btn" href={`/account/requests/${request.id}`}>تفاصيل الطلب</Link></div>
                       </div>
                       <span className={`rs-pill ${STATUS[request.status]?.tone ?? "wait"}`}>
                         {STATUS[request.status]?.label ?? request.status}

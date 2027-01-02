@@ -15,10 +15,16 @@ public class RegisterTeacherCommandHandler : IRequestHandler<RegisterTeacherComm
 
 	private readonly IPasswordHasher _passwordHasher;
 
-	public RegisterTeacherCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
+	private readonly IEmailVerificationTokens _verificationTokens;
+
+	private readonly IEmailSender _email;
+
+	public RegisterTeacherCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher, IEmailVerificationTokens verificationTokens, IEmailSender email)
 	{
 		_unitOfWork = unitOfWork;
 		_passwordHasher = passwordHasher;
+		_verificationTokens = verificationTokens;
+		_email = email;
 	}
 
 	public async Task<RegisterTeacherResult> Handle(RegisterTeacherCommand request, CancellationToken cancellationToken)
@@ -34,8 +40,14 @@ public class RegisterTeacherCommandHandler : IRequestHandler<RegisterTeacherComm
 		teacher.SetPhone(request.Phone);
 		teacher.SubmitForReview();
 		await _unitOfWork.Teachers.AddAsync(teacher, cancellationToken);
-		await _unitOfWork.TeacherAccounts.AddAsync(TeacherAccount.Create(teacher.Id, email, _passwordHasher.Hash(request.Password)), cancellationToken);
+		TeacherAccount account = TeacherAccount.Create(teacher.Id, email, _passwordHasher.Hash(request.Password));
+		await _unitOfWork.TeacherAccounts.AddAsync(account, cancellationToken);
 		await _unitOfWork.SaveChangesAsync(cancellationToken);
+		if (_email.IsConfigured)
+		{
+			string verifyToken = _verificationTokens.Create(account.Id, account.Email, TimeSpan.FromDays(2.0));
+			await _email.SendAsync(account.Email, "أكد بريدك على مدرسين بورسعيد", Modaresen.Application.Features.StudentAccounts.Commands.EmailTemplates.Verify(teacher.Name, verifyToken), cancellationToken);
+		}
 		return new RegisterTeacherResult(teacher.Id, teacher.Slug, teacher.PublicationStatus.ToString(), "تم إنشاء الحساب، والملف في انتظار مراجعة الإدارة قبل النشر.");
 	}
 }

@@ -63,7 +63,9 @@ public class GetMyTeacherProfileQueryHandler : IRequestHandler<GetMyTeacherProfi
 			teacher.ReviewCount,
 			teacher.ConfirmedSessions,
 			prices,
-			videos);
+			videos,
+			account.EmailVerified,
+			account.Email);
 	}
 
 	private static string ModeName(SessionMode mode) => mode == SessionMode.Online ? "أونلاين" : "حضوري";

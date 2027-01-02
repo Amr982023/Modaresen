@@ -544,3 +544,10 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
   .section-head p{font-size:13.5px}
   .hero-trust{font-size:12px;gap:6px 14px}
 }
+
+/* Text button used where a link sits inside a form or a row. */
+.link-btn{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:var(--teal,#0B9E8A);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.req-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.req-grid .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.req-grid .v{font-size:14px;font-weight:700;color:var(--navy)}
+@media(max-width:640px){.req-grid{grid-template-columns:1fr}}

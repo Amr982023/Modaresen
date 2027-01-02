@@ -6,7 +6,12 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Modaresen.Application.Features.TeacherAccounts.Commands.ChangeTeacherPassword;
+using Modaresen.Application.Features.TeacherAccounts.Commands.ForgotTeacherPassword;
 using Modaresen.Application.Features.TeacherAccounts.Commands.RegisterTeacher;
+using Modaresen.Application.Features.TeacherAccounts.Commands.ResendTeacherVerification;
+using Modaresen.Application.Features.TeacherAccounts.Commands.ResetTeacherPassword;
+using Modaresen.Application.Features.TeacherAccounts.Commands.VerifyTeacherEmail;
 using Modaresen.Application.Features.TeacherAccounts.Commands.TeacherLogin;
 using Modaresen.Application.Features.TeacherAccounts.Commands.RemoveMyTeacherPrice;
 using Modaresen.Application.Features.TeacherAccounts.Commands.SetMyTeacherPrice;
@@ -30,6 +35,14 @@ public class TeacherAccountsController : ControllerBase
 	public record UpdateProfileRequest(string Headline, string? Bio, int YearsExperience, bool AvailableNow, int HomeAreaId, string? PhotoUrl);
 
 	public record SetPriceRequest(int SubjectId, int GradeId, int AreaId, int Mode, decimal PricePerHour);
+
+	public record ForgotPasswordRequest(string Email);
+
+	public record ResetPasswordRequest(string Token, string Password);
+
+	public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+	public record VerifyEmailRequest(string Token);
 
 	private readonly IMediator _mediator;
 
@@ -142,5 +155,69 @@ public class TeacherAccountsController : ControllerBase
 		}
 		await ((ISender)_mediator).Send<Unit>((IRequest<Unit>)new UpdateTeacherSettingsCommand(result, request.Phone, request.PhoneVisibility), cancellationToken);
 		return NoContent();
+	}
+
+	[HttpPost("forgot-password")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+	{
+		await _mediator.Send(new ForgotTeacherPasswordCommand(request.Email), cancellationToken);
+		return Ok(new
+		{
+			sent = true
+		});
+	}
+
+	[HttpPost("reset-password")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+	{
+		await _mediator.Send(new ResetTeacherPasswordCommand(request.Token, request.Password), cancellationToken);
+		return Ok(new
+		{
+			reset = true
+		});
+	}
+
+	[HttpPost("change-password")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new ChangeTeacherPasswordCommand(result, request.CurrentPassword, request.NewPassword), cancellationToken);
+		return NoContent();
+	}
+
+	[HttpPost("verify-email")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request, CancellationToken cancellationToken)
+	{
+		await _mediator.Send(new VerifyTeacherEmailCommand(request.Token), cancellationToken);
+		return Ok(new
+		{
+			verified = true
+		});
+	}
+
+	[HttpPost("resend-verification")]
+	[Authorize(Roles = "Teacher")]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> ResendVerification(CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new ResendTeacherVerificationCommand(result), cancellationToken);
+		return Ok(new
+		{
+			sent = true
+		});
 	}
 }

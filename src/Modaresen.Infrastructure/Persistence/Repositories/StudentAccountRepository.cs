@@ -36,6 +36,48 @@ public class StudentAccountRepository : IStudentAccountRepository
 		await _context.StudentAccounts.AddAsync(account, cancellationToken);
 	}
 
+	public async Task<StudentRequestDetailRow?> GetRequestDetailAsync(Guid accountId, Guid requestId, CancellationToken cancellationToken = default(CancellationToken))
+	{
+		var row = await (
+			from r in EntityFrameworkQueryableExtensions.AsNoTracking<ContactRequest>((IQueryable<ContactRequest>)_context.ContactRequests)
+			join t in EntityFrameworkQueryableExtensions.AsNoTracking<Teacher>((IQueryable<Teacher>)_context.Teachers) on r.TeacherId equals t.Id
+			join s in EntityFrameworkQueryableExtensions.AsNoTracking<Subject>((IQueryable<Subject>)_context.Subjects) on r.SubjectId equals s.Id
+			join g in EntityFrameworkQueryableExtensions.AsNoTracking<Grade>((IQueryable<Grade>)_context.Grades) on r.GradeId equals g.Id
+			join a in EntityFrameworkQueryableExtensions.AsNoTracking<Area>((IQueryable<Area>)_context.Areas) on r.AreaId equals a.Id
+			where r.Id == requestId && r.StudentUserId == accountId
+			select new { r, t, s, g, a }).FirstOrDefaultAsync(cancellationToken);
+		if (row == null)
+		{
+			return null;
+		}
+		Review? review = await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<Review>(
+			EntityFrameworkQueryableExtensions.AsNoTracking<Review>((IQueryable<Review>)_context.Reviews),
+			(Expression<Func<Review, bool>>)((Review v) => v.ContactRequestId == requestId),
+			cancellationToken);
+		string? phone = row.r.TeacherPhoneIsVisible ? row.t.PhoneNumber : null;
+		return new StudentRequestDetailRow(
+			row.r.Id,
+			row.t.Name,
+			row.t.Slug,
+			row.t.Headline,
+			row.s.Name,
+			row.g.Name,
+			row.a.Name,
+			row.r.Mode == SessionMode.Online ? "أونلاين" : "حضوري",
+			row.r.Status.ToString(),
+			row.r.CreatedAt,
+			row.r.AcceptedAt,
+			row.r.ConfirmedAt,
+			row.r.StudentConfirmedAt != null,
+			row.r.TeacherConfirmedAt != null,
+			row.r.Status == ContactRequestStatus.Confirmed && review == null,
+			review != null,
+			phone,
+			review?.Score,
+			review?.Text,
+			review?.CreatedAt);
+	}
+
 	public async Task<StudentHistoryRow?> GetHistoryAsync(Guid accountId, CancellationToken cancellationToken = default(CancellationToken))
 	{
 		StudentAccount account = await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync<StudentAccount>(EntityFrameworkQueryableExtensions.AsNoTracking<StudentAccount>((IQueryable<StudentAccount>)_context.StudentAccounts), (Expression<Func<StudentAccount, bool>>)((StudentAccount a) => a.Id == accountId), cancellationToken);

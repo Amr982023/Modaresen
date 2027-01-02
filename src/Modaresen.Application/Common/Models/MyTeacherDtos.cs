@@ -35,7 +35,9 @@ public record MyTeacherProfileDto(
 	int ReviewCount,
 	int ConfirmedSessions,
 	IReadOnlyList<MyTeacherPriceDto> Prices,
-	IReadOnlyList<MyTeacherVideoDto> Videos);
+	IReadOnlyList<MyTeacherVideoDto> Videos,
+	bool EmailVerified,
+	string Email);
 
 public record MyTeacherRequestRowDto(
 	Guid Id,

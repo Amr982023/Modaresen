@@ -14,4 +14,6 @@ public interface IStudentAccountRepository
 	Task AddAsync(StudentAccount account, CancellationToken cancellationToken = default(CancellationToken));
 
 	Task<StudentHistoryRow?> GetHistoryAsync(Guid accountId, CancellationToken cancellationToken = default(CancellationToken));
+
+	Task<StudentRequestDetailRow?> GetRequestDetailAsync(Guid accountId, Guid requestId, CancellationToken cancellationToken = default(CancellationToken));
 }

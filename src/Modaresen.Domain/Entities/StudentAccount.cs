@@ -68,6 +68,15 @@ public class StudentAccount
 		EmailVerified = true;
 	}
 
+	public void Rename(string displayName)
+	{
+		if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length < 3)
+		{
+			throw new DomainException("الاسم لازم يكون 3 حروف على الأقل");
+		}
+		DisplayName = displayName.Trim();
+	}
+
 	public void ChangePassword(string passwordHash)
 	{
 		if (string.IsNullOrWhiteSpace(passwordHash))

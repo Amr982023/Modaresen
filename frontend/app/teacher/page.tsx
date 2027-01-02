@@ -62,7 +62,7 @@ const REQUEST_STATUS: Record<string, string> = {
 
 export default function TeacherAreaPage() {
   const [token, setToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -71,6 +71,9 @@ export default function TeacherAreaPage() {
   const [areas, setAreas] = useState<Lookup[]>([]);
   const [subjects, setSubjects] = useState<Lookup[]>([]);
   const [grades, setGrades] = useState<Lookup[]>([]);
+  const [forgotSent, setForgotSent] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     const stored = window.localStorage.getItem(TOKEN_KEY);
@@ -135,6 +138,58 @@ export default function TeacherAreaPage() {
       })
       .catch(() => undefined);
   }, []);
+
+  const sendForgot = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await call("/api/teacher-accounts/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email: form.get("email") }),
+      });
+      setForgotSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر إرسال الرابط");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await call("/api/teacher-accounts/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setNotice("اتغيرت كلمة السر.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر تغيير كلمة السر");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await call("/api/teacher-accounts/resend-verification", { method: "POST", body: "{}" });
+      setNotice("بعتنالك رابط تأكيد البريد. افتحه في أقرب وقت.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر إرسال رابط التأكيد");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -328,13 +383,32 @@ export default function TeacherAreaPage() {
               سجّل ملفك كمدرس، وحدّد أسعارك وموادك، وتابع الطلبات اللي توصلك.
             </p>
             <div className="tabs" style={{ justifyContent: "center", borderBottom: 0 }}>
-              <button className={`tab ${mode === "login" ? "on" : ""}`} onClick={() => setMode("login")}>
+              <button className={`tab ${mode !== "register" ? "on" : ""}`} onClick={() => setMode("login")}>
                 تسجيل الدخول
               </button>
               <button className={`tab ${mode === "register" ? "on" : ""}`} onClick={() => setMode("register")}>
                 حساب جديد
               </button>
             </div>
+            {mode === "forgot" ? (
+              <form onSubmit={sendForgot}>
+                <p className="field-note" style={{ marginBottom: 10 }}>
+                  اكتب بريدك وهنبعتلك رابط تختار منه كلمة سر جديدة.
+                </p>
+                <div className="field" style={{ display: "block", height: "auto", padding: "10px 12px", marginBottom: 10 }}>
+                  <label className="field-note">البريد الإلكتروني</label>
+                  <input className="finput" name="email" type="email" required dir="ltr" />
+                </div>
+                {forgotSent && <p className="admin-ok">لو البريد ده مسجل عندنا، رابط التغيير وصلك.</p>}
+                {error && <p className="admin-alert">{error}</p>}
+                <button className="btn btn-green" type="submit" disabled={busy} style={{ width: "100%" }}>
+                  {busy ? "..." : "ابعت رابط التغيير"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setMode("login")} style={{ width: "100%", marginTop: 8 }}>
+                  رجوع لتسجيل الدخول
+                </button>
+              </form>
+            ) : (
             <form onSubmit={submitAuth}>
               {mode === "register" && (
                 <>
@@ -381,7 +455,13 @@ export default function TeacherAreaPage() {
               <button className="btn btn-green" type="submit" disabled={busy} style={{ width: "100%" }}>
                 {busy ? "..." : mode === "register" ? "أنشئ الحساب" : "دخول"}
               </button>
+              {mode === "login" && (
+                <button className="link-btn" type="button" onClick={() => setMode("forgot")} style={{ marginTop: 10 }}>
+                  نسيت كلمة السر؟
+                </button>
+              )}
             </form>
+            )}
           </div>
         </main>
         <Footer />
@@ -409,6 +489,14 @@ export default function TeacherAreaPage() {
           </p>
           {status === "Rejected" && profile?.rejectionReason && (
             <p className="admin-alert">سبب الرفض: {profile.rejectionReason}</p>
+          )}
+          {profile && profile.emailVerified === false && (
+            <p className="demo-note">
+              بريدك ({profile.email}) لسه مش متأكد.{" "}
+              <button className="link-btn" type="button" onClick={resendVerification} disabled={busy}>
+                ابعت رابط التأكيد
+              </button>
+            </p>
           )}
           {status === "Approved" && profile?.slug ? (
             <p className="demo-note">
@@ -598,6 +686,44 @@ export default function TeacherAreaPage() {
             </div>
             <button className="btn btn-green" type="submit" disabled={busy} style={{ marginTop: 10 }}>
               إضافة فيديو
+            </button>
+          </form>
+        </div>
+
+        <div className="panel">
+          <h3>الحساب وكلمة السر</h3>
+          <p className="demo-note">
+            البريد: <span dir="ltr">{profile?.email}</span>
+            {profile?.emailVerified ? " · متأكد" : " · لسه مش متأكد"}
+          </p>
+          <form onSubmit={changePassword}>
+            <div className="admin-grid2">
+              <div className="field" style={{ display: "block", height: "auto", padding: "10px 12px" }}>
+                <label className="field-note">كلمة السر الحالية</label>
+                <input
+                  className="finput"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                  dir="ltr"
+                />
+              </div>
+              <div className="field" style={{ display: "block", height: "auto", padding: "10px 12px" }}>
+                <label className="field-note">كلمة السر الجديدة</label>
+                <input
+                  className="finput"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  dir="ltr"
+                />
+              </div>
+            </div>
+            <button className="btn btn-outline" type="submit" disabled={busy} style={{ marginTop: 10 }}>
+              تغيير كلمة السر
             </button>
           </form>
         </div>

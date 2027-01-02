@@ -16,14 +16,14 @@ public class HmacEmailVerificationTokens : IEmailVerificationTokens
 		_key = Encoding.UTF8.GetBytes(s);
 	}
 
-	public string Create(Guid accountId, string email, TimeSpan lifetime)
+	public string Create(Guid accountId, string email, TimeSpan lifetime, string purpose = "verify")
 	{
 		long value = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
-		string text = $"{accountId:N}|{value}|{email.Trim().ToLowerInvariant()}";
+		string text = $"{accountId:N}|{value}|{purpose}|{email.Trim().ToLowerInvariant()}";
 		return Base64Url(Encoding.UTF8.GetBytes(text)) + "." + Base64Url(Sign(text));
 	}
 
-	public Guid? Validate(string token, out string email)
+	public Guid? Validate(string token, out string email, string purpose = "verify")
 	{
 		email = string.Empty;
 		if (string.IsNullOrWhiteSpace(token))
@@ -50,7 +50,16 @@ public class HmacEmailVerificationTokens : IEmailVerificationTokens
 			return null;
 		}
 		string[] array2 = @string.Split('|');
-		if (array2.Length != 3)
+		// Tokens minted before the purpose was added carry three parts and only ever meant verification.
+		if (array2.Length == 3)
+		{
+			array2 = new string[4] { array2[0], array2[1], "verify", array2[2] };
+		}
+		if (array2.Length != 4)
+		{
+			return null;
+		}
+		if (!string.Equals(array2[2], purpose, StringComparison.Ordinal))
 		{
 			return null;
 		}
@@ -66,7 +75,7 @@ public class HmacEmailVerificationTokens : IEmailVerificationTokens
 		{
 			return null;
 		}
-		email = array2[2];
+		email = array2[3];
 		return result;
 	}
 

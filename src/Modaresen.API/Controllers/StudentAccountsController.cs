@@ -6,7 +6,10 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Modaresen.Application.Features.StudentAccounts.Commands.ChangeStudentPassword;
+using Modaresen.Application.Features.StudentAccounts.Commands.ForgotStudentPassword;
 using Modaresen.Application.Features.StudentAccounts.Commands.RegisterStudent;
+using Modaresen.Application.Features.StudentAccounts.Commands.ResetStudentPassword;
 using Modaresen.Application.Features.StudentAccounts.Commands.ResendStudentVerification;
 using Modaresen.Application.Features.StudentAccounts.Commands.StudentLogin;
 using Modaresen.Application.Features.StudentAccounts.Commands.VerifyStudentEmail;
@@ -22,6 +25,12 @@ public class StudentAccountsController : ControllerBase
 	public record LoginRequest(string Email, string Password);
 
 	public record VerifyRequest(string Token);
+
+	public record ForgotPasswordRequest(string Email);
+
+	public record ResetPasswordRequest(string Token, string Password);
+
+	public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 	private readonly IMediator _mediator;
 
@@ -72,5 +81,41 @@ public class StudentAccountsController : ControllerBase
 		{
 			sent = true
 		});
+	}
+
+	[HttpPost("forgot-password")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+	{
+		await _mediator.Send(new ForgotStudentPasswordCommand(request.Email), cancellationToken);
+		return Ok(new
+		{
+			sent = true
+		});
+	}
+
+	[HttpPost("reset-password")]
+	[AllowAnonymous]
+	[EnableRateLimiting("login")]
+	public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+	{
+		await _mediator.Send(new ResetStudentPasswordCommand(request.Token, request.Password), cancellationToken);
+		return Ok(new
+		{
+			reset = true
+		});
+	}
+
+	[HttpPost("change-password")]
+	[Authorize(Roles = "Student")]
+	public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		await _mediator.Send(new ChangeStudentPasswordCommand(result, request.CurrentPassword, request.NewPassword), cancellationToken);
+		return NoContent();
 	}
 }
