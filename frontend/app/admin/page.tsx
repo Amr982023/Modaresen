@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "modaresen.admin.token";
@@ -343,7 +344,7 @@ export default function AdminPage() {
                   <li key={index}>
                     <b>{row.action}</b>
                     <span>{row.entityType} — {row.detail}</span>
-                    <em>{new Date(row.createdAt).toLocaleString("ar-EG")}</em>
+                    <em>{formatDateTime(row.createdAt)}</em>
                   </li>
                 ))}
                 {(data.audit ?? []).length === 0 && <li className="empty">مفيش حركة مسجلة بعد</li>}
@@ -445,7 +446,7 @@ export default function AdminPage() {
                       <td>{row.subject} · {row.grade}</td>
                       <td>{row.area}</td>
                       <td>{ar(row.status)}</td>
-                      <td>{new Date(row.createdAt).toLocaleDateString("ar-EG")}</td>
+                      <td>{formatDate(row.createdAt)}</td>
                       <td>
                         {row.status !== "Closed" && (
                           <button className="btn btn-outline btn-sm" onClick={() => post(`/api/admin/contact-requests/${row.id}/close`)}>إغلاق</button>
@@ -547,7 +548,7 @@ export default function AdminPage() {
                         <td>{row.pricePaid} ج</td>
                         <td>{row.paymentReference}</td>
                         <td>{ar(row.status)}</td>
-                        <td>{row.expiresAt ? new Date(row.expiresAt).toLocaleDateString("ar-EG") : "—"}</td>
+                        <td>{row.expiresAt ? formatDate(row.expiresAt) : "—"}</td>
                         <td className="admin-actions">
                           {row.status === "PendingPayment" && (
                             <>
@@ -629,7 +630,7 @@ export default function AdminPage() {
                         </button>
                         <small>{Math.max(1, Math.round(Number(row.sizeBytes) / 1024))} كيلو</small>
                       </td>
-                      <td>{new Date(row.uploadedAt).toLocaleDateString("ar-EG")}</td>
+                      <td>{formatDate(row.uploadedAt)}</td>
                       <td>
                         <button className="btn btn-green btn-sm" onClick={() => reviewDocument(row.id, true)}>اعتماد</button>{" "}
                         <button className="btn btn-outline btn-sm" onClick={() => reviewDocument(row.id, false)}>رفض</button>
@@ -678,7 +679,7 @@ export default function AdminPage() {
                 <li key={row.id}>
                   <b>{row.action}</b>
                   <span>{row.entityType} — {row.detail} · {row.adminEmail}</span>
-                  <em>{new Date(row.createdAt).toLocaleString("ar-EG")}</em>
+                  <em>{formatDateTime(row.createdAt)}</em>
                 </li>
               ))}
             </ul>

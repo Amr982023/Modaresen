@@ -68,7 +68,7 @@ export default async function SearchPage({
                   ? "مفيش نتائج مطابقة"
                   : (
                     <>
-                      بتشوف <span dir="ltr">{from}–{to}</span> من {result.total} مدرس
+                      بتشوف من <bdi>{from}</bdi> إلى <bdi>{to}</bdi> من أصل <bdi>{result.total}</bdi> مدرس
                     </>
                   )}
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatDate } from "@/lib/format";
 
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 
@@ -109,7 +110,7 @@ export default function FeaturedPackage({ token }: { token: string }) {
         <p className="body">
           <b>{mine.planName}</b> — {STATUS_LABEL[mine.status] ?? mine.status}
           {mine.isActiveNow && mine.expiresAt
-            ? ` لحد ${new Date(mine.expiresAt).toLocaleDateString("ar-EG")}`
+            ? ` لحد ${formatDate(mine.expiresAt)}`
             : ""}
           {mine.status === "Rejected" && mine.note ? ` (${mine.note})` : ""}
         </p>

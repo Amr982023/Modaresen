@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "modaresen.student.token";
@@ -85,7 +86,7 @@ export default function RequestDetailPage() {
   }, [id]);
 
   const status = detail ? STATUS[detail.status] : undefined;
-  const fmt = (value: string | null) => (value ? new Date(value).toLocaleDateString("ar-EG") : "—");
+  const fmt = (value: string | null) => (value ? formatDate(value) : "—");
 
   return (
     <>

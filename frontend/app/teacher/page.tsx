@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FeaturedPackage from "@/components/FeaturedPackage";
 import TeacherDocuments from "@/components/TeacherDocuments";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "modaresen.teacher.token";
@@ -757,7 +758,7 @@ export default function TeacherAreaPage() {
                     <td>{row.gradeName}</td>
                     <td>{row.areaName}</td>
                     <td>{REQUEST_STATUS[row.status] ?? row.status}</td>
-                    <td>{new Date(row.createdAt).toLocaleDateString("ar-EG")}</td>
+                    <td>{formatDate(row.createdAt)}</td>
                     <td>
                       {row.status === "PendingTeacher" && (
                         <button className="btn btn-green btn-sm" onClick={() => acceptRequest(row.id)} disabled={busy}>

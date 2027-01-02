@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "modaresen.student.token";
@@ -363,7 +364,7 @@ function AccountContent() {
                     <div className="acc-row" style={{ borderTop: "none", marginTop: 0, paddingTop: 0 }}>
                       <div>
                         <Link href={`/teachers/${request.teacherSlug}`}><b>{request.teacherName}</b></Link>
-                        <span className="muted"> · {new Date(request.createdAt).toLocaleDateString("ar-EG")}</span>
+                        <span className="muted"> · {formatDate(request.createdAt)}</span>
                         <div><Link className="link-btn" href={`/account/requests/${request.id}`}>تفاصيل الطلب</Link></div>
                       </div>
                       <span className={`rs-pill ${STATUS[request.status]?.tone ?? "wait"}`}>
