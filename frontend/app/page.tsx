@@ -62,6 +62,11 @@ export default async function HomePage() {
               <span>ابحث، تواصل، واتفق مباشرة، والسعر والتقييمات واضحة قبل ما تبدأ.</span>
             </div>
             <SearchForm />
+            <div className="hero-trust">
+              <span><Check size={14} color="#0B9E8A" width={2} /> كل ملف بيتراجع قبل النشر</span>
+              <span><Check size={14} color="#0B9E8A" width={2} /> تقييمات من حصص مؤكدة</span>
+              <span><Check size={14} color="#0B9E8A" width={2} /> تواصل مباشر من غير وسيط</span>
+            </div>
           </div>
         </div>
 
@@ -103,6 +108,7 @@ export default async function HomePage() {
         <div className="container">
           <div className="section-head" data-reveal>
             <div>
+              <span className="eyebrow">مدرسون في بورسعيد</span>
               <h2>مدرسون مميزون</h2>
               <p>أعلى تقييمات مؤكدة في بورسعيد، والأسعار لكل مادة ومرحلة ومنطقة.</p>
             </div>
@@ -122,6 +128,7 @@ export default async function HomePage() {
         <div className="container">
           <div className="section-head" data-reveal>
             <div>
+              <span className="eyebrow">أربع خطوات</span>
               <h2>كيف تعمل المنصة</h2>
               <p>من البحث لحد أول حصة: الخطوات واضحة، ومفيش وعود من غير دليل.</p>
             </div>
@@ -162,6 +169,7 @@ export default async function HomePage() {
         <div className="container">
           <div className="section-head" data-reveal>
             <div>
+              <span className="eyebrow">قبل ما تبدأ</span>
               <h2>الأسئلة الشائعة</h2>
               <p>أكتر حاجات بتتسأل قبل أول تواصل، بإجابات من اللي المنصة بتعمله فعلاً دلوقتي.</p>
             </div>
