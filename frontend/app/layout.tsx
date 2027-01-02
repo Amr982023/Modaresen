@@ -10,6 +10,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar-EG" dir="rtl">
+      <head>
+        <script
+          // Runs before paint: without JS the content stays visible, with JS it can animate in.
+          dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

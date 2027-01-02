@@ -5,17 +5,19 @@ import SearchForm from "@/components/SearchForm";
 import TeacherCard from "@/components/TeacherCard";
 import { CapIcon, ChatIcon, Check, Pin, ShieldIcon, Star } from "@/components/Icons";
 import { getFeaturedTeachers, getPlatformStats } from "@/lib/teachers";
+import ScrollReveal from "@/components/ScrollReveal";
 
 export default async function HomePage() {
   const [featured, stats] = await Promise.all([getFeaturedTeachers(4), getPlatformStats()]);
 
   return (
     <>
+      <ScrollReveal />
       <Header active="home" />
 
       <section className="hero">
         <div className="container hero-grid">
-          <div className="hero-media">
+          <div className="hero-media" data-reveal>
             <img className="photo" src="/img/hero.jpg" alt="مدرس في فصل دراسي" />
             <div className="stat s1">
               <div className="ic">
@@ -51,7 +53,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="hero-copy">
+          <div className="hero-copy" data-reveal style={{ transitionDelay: "90ms" }}>
             <h1>
               ابحث عن أفضل المدرسين <span className="g">في بورسعيد</span>
             </h1>
@@ -64,7 +66,7 @@ export default async function HomePage() {
         </div>
 
         <div className="container">
-          <div className="tiles">
+          <div className="tiles" data-reveal-group>
             <div className="tile">
               <div className="ic"><ShieldIcon /></div>
               <div>
@@ -99,7 +101,7 @@ export default async function HomePage() {
 
       <section className="section" id="teachers">
         <div className="container">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <div>
               <h2>مدرسون مميزون</h2>
               <p>أعلى تقييمات مؤكدة في بورسعيد، والأسعار لكل مادة ومرحلة ومنطقة.</p>
@@ -108,7 +110,7 @@ export default async function HomePage() {
               تصفح المزيد
             </Link>
           </div>
-          <div className="cards4">
+          <div className="cards4" data-reveal-group>
             {featured.map((card) => (
               <TeacherCard key={card.slug} card={card} />
             ))}
@@ -118,13 +120,13 @@ export default async function HomePage() {
 
       <section className="section alt" id="how">
         <div className="container">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <div>
               <h2>كيف تعمل المنصة</h2>
               <p>من البحث لحد أول حصة: الخطوات واضحة، ومفيش وعود من غير دليل.</p>
             </div>
           </div>
-          <div className="steps steps4">
+          <div className="steps steps4" data-reveal-group>
             <div className="step">
               <div className="n">1</div>
               <b>اختار المادة والمرحلة والمنطقة</b>
@@ -146,7 +148,7 @@ export default async function HomePage() {
               <p>لما انت والمدرس تأكدوا إن الحصة حصلت، التقييم بيفتح. التقييم بيظهر باسم «طالب» وبيتحسب في متوسط المدرس.</p>
             </div>
           </div>
-          <div className="note-band">
+          <div className="note-band" data-reveal>
             <Check size={18} color="#0B9E8A" width={1.9} />
             <span>
               <b>التحقق معناه إننا راجعنا الهوية والشهادة ورقم الموبايل.</b> مش تقييم لمستوى
@@ -158,13 +160,13 @@ export default async function HomePage() {
 
       <section className="section" id="faq">
         <div className="container">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <div>
               <h2>الأسئلة الشائعة</h2>
               <p>أكتر حاجات بتتسأل قبل أول تواصل، بإجابات من اللي المنصة بتعمله فعلاً دلوقتي.</p>
             </div>
           </div>
-          <div className="faq">
+          <div className="faq" data-reveal-group>
             <details>
               <summary>أعرف منين إن المدرس حقيقي؟</summary>
               <p>
