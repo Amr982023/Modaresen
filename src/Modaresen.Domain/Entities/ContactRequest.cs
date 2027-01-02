@@ -29,7 +29,15 @@ public class ContactRequest : IConcurrencyGuarded
 
 	public DateTimeOffset? AcceptedAt { get; private set; }
 
+	public DateTimeOffset? StudentConfirmedAt { get; private set; }
+
+	public DateTimeOffset? TeacherConfirmedAt { get; private set; }
+
 	public DateTimeOffset? ConfirmedAt { get; private set; }
+
+	public bool StudentConfirmed => StudentConfirmedAt.HasValue;
+
+	public bool TeacherConfirmed => TeacherConfirmedAt.HasValue;
 
 	public DateTimeOffset? ClosedAt { get; private set; }
 
@@ -115,14 +123,45 @@ public class ContactRequest : IConcurrencyGuarded
 		ClosedAt = DateTimeOffset.UtcNow;
 	}
 
+	/// <summary>
+	/// Both sides confirm the lesson happened. The request only becomes Confirmed when the
+	/// second side confirms, which is what unlocks the review.
+	/// </summary>
 	public void ConfirmByStudent()
 	{
 		if (Status != ContactRequestStatus.Accepted)
 		{
 			throw new DomainException("only an accepted request can be confirmed");
 		}
-		Status = ContactRequestStatus.Confirmed;
-		ConfirmedAt = DateTimeOffset.UtcNow;
+		if (StudentConfirmedAt.HasValue)
+		{
+			throw new DomainException("the student already confirmed this lesson");
+		}
+		StudentConfirmedAt = DateTimeOffset.UtcNow;
+		CompleteIfBothConfirmed();
+	}
+
+	public void ConfirmByTeacher()
+	{
+		if (Status != ContactRequestStatus.Accepted)
+		{
+			throw new DomainException("only an accepted request can be confirmed");
+		}
+		if (TeacherConfirmedAt.HasValue)
+		{
+			throw new DomainException("the teacher already confirmed this lesson");
+		}
+		TeacherConfirmedAt = DateTimeOffset.UtcNow;
+		CompleteIfBothConfirmed();
+	}
+
+	private void CompleteIfBothConfirmed()
+	{
+		if (StudentConfirmedAt.HasValue && TeacherConfirmedAt.HasValue)
+		{
+			Status = ContactRequestStatus.Confirmed;
+			ConfirmedAt = DateTimeOffset.UtcNow;
+		}
 	}
 
 	public void Cancel()

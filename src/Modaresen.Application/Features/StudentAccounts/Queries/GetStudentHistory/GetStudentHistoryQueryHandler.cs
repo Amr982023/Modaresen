@@ -22,6 +22,6 @@ public class GetStudentHistoryQueryHandler : IRequestHandler<GetStudentHistoryQu
 		{
 			return null;
 		}
-		return new StudentHistoryDto(studentHistoryRow.StudentId, studentHistoryRow.DisplayName, studentHistoryRow.Email, studentHistoryRow.Requests.Select((StudentRequestRow r) => new StudentRequestRowDto(r.Id, r.TeacherName, r.TeacherSlug, r.Status, r.CreatedAt, r.AcceptedAt, r.CanReview, r.HasReview)).ToList(), studentHistoryRow.Reviews.Select((StudentReviewRow r) => new StudentReviewRowDto(r.Id, r.TeacherName, r.TeacherSlug, r.Score, r.Text, r.CreatedAt)).ToList());
+		return new StudentHistoryDto(studentHistoryRow.StudentId, studentHistoryRow.DisplayName, studentHistoryRow.Email, studentHistoryRow.Requests.Select((StudentRequestRow r) => new StudentRequestRowDto(r.Id, r.TeacherName, r.TeacherSlug, r.Status, r.CreatedAt, r.AcceptedAt, r.CanReview, r.HasReview, r.StudentConfirmed, r.TeacherConfirmed)).ToList(), studentHistoryRow.Reviews.Select((StudentReviewRow r) => new StudentReviewRowDto(r.Id, r.TeacherName, r.TeacherSlug, r.Score, r.Text, r.CreatedAt)).ToList());
 	}
 }

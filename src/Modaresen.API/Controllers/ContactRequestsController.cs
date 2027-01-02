@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Modaresen.Application.Features.ContactRequests.Commands.AcceptContactRequest;
+using Modaresen.Application.Features.ContactRequests.Commands.ConfirmByTeacher;
 using Modaresen.Application.Features.ContactRequests.Commands.ConfirmInteraction;
 using Modaresen.Application.Features.ContactRequests.Commands.CreateContactRequest;
 using Modaresen.Application.Features.ContactRequests.Queries.GetRequestStatus;
@@ -80,6 +81,19 @@ public class ContactRequestsController : ControllerBase
 			return Unauthorized();
 		}
 		await ((ISender)_mediator).Send<bool>((IRequest<bool>)new ConfirmInteractionCommand(id, result), cancellationToken);
+		return NoContent();
+	}
+
+	/// <summary>The teacher's side of "the lesson happened". Both sides must confirm before a review opens.</summary>
+	[HttpPost("{id:guid}/teacher-confirm")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> TeacherConfirm(Guid id, CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		await ((ISender)_mediator).Send<bool>((IRequest<bool>)new ConfirmByTeacherCommand(id, result), cancellationToken);
 		return NoContent();
 	}
 }

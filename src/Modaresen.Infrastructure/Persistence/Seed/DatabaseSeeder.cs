@@ -148,6 +148,7 @@ public static class DatabaseSeeder
 			ContactRequest contactRequest = ContactRequest.Send(teacher3.Id, Guid.NewGuid(), row.Student, row.Subject, row.Grade, row.Area, row.Mode);
 			contactRequest.Accept();
 			contactRequest.ConfirmByStudent();
+			contactRequest.ConfirmByTeacher();
 			Review item = Review.CreateFromConfirmedInteraction(contactRequest, row.Score, row.Text);
 			list.Add(item);
 			context.ContactRequests.Add(contactRequest);

@@ -33,6 +33,8 @@ type RequestRow = {
   modeName: string;
   status: string;
   createdAt: string;
+  studentConfirmed?: boolean;
+  teacherConfirmed?: boolean;
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -302,6 +304,19 @@ export default function TeacherAreaPage() {
     }
   };
 
+  const confirmLesson = async (id: string) => {
+    setBusy(true);
+    try {
+      await call(`/api/contact-requests/${id}/teacher-confirm`, { method: "POST", body: "{}" });
+      setNotice("سجلت إن الحصة حصلت. لما الطالب يأكد كمان، التقييم بيفتح.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "فشل تأكيد الحصة");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!token) {
     return (
       <>
@@ -395,9 +410,13 @@ export default function TeacherAreaPage() {
           {status === "Rejected" && profile?.rejectionReason && (
             <p className="admin-alert">سبب الرفض: {profile.rejectionReason}</p>
           )}
-          {profile?.slug && (
+          {status === "Approved" && profile?.slug ? (
             <p className="demo-note">
               <Link href={`/teachers/${profile.slug}`}>شوف ملفك زي ما الطالب بيشوفه</Link>
+            </p>
+          ) : (
+            <p className="demo-note">
+              المعاينة زي ما الطالب بيشوفها بتفتح بعد ما الإدارة تعتمد ملفك. لحد ساعتها شوف بياناتك وأسعارك هنا.
             </p>
           )}
           {error && <p className="admin-alert">{error}</p>}
@@ -615,6 +634,14 @@ export default function TeacherAreaPage() {
                         <button className="btn btn-green btn-sm" onClick={() => acceptRequest(row.id)} disabled={busy}>
                           قبول
                         </button>
+                      )}
+                      {row.status === "Accepted" && !row.teacherConfirmed && (
+                        <button className="btn btn-outline btn-sm" onClick={() => confirmLesson(row.id)} disabled={busy}>
+                          الحصة حصلت
+                        </button>
+                      )}
+                      {row.status === "Accepted" && row.teacherConfirmed && (
+                        <span className="demo-note">مستني تأكيد الطالب</span>
                       )}
                     </td>
                   </tr>

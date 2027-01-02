@@ -33,11 +33,30 @@ public class DomainRulesTests
     }
 
     [Fact]
+    public void One_side_confirming_does_not_open_the_review()
+    {
+        var request = PendingRequest();
+        request.Accept();
+
+        request.ConfirmByStudent();
+
+        Assert.Equal(ContactRequestStatus.Accepted, request.Status);
+        Assert.True(request.StudentConfirmed);
+        Assert.False(request.TeacherConfirmed);
+        Assert.Throws<DomainException>(() =>
+            Review.CreateFromConfirmedInteraction(request, 5, "ممتاز"));
+    }
+
+    [Fact]
     public void Review_is_allowed_after_both_sides_confirm()
     {
         var request = PendingRequest();
         request.Accept();
+        request.ConfirmByTeacher();
         request.ConfirmByStudent();
+
+        Assert.Equal(ContactRequestStatus.Confirmed, request.Status);
+        Assert.NotNull(request.ConfirmedAt);
 
         var review = Review.CreateFromConfirmedInteraction(request, 5, "ممتاز");
 
@@ -46,11 +65,30 @@ public class DomainRulesTests
     }
 
     [Fact]
+    public void The_same_side_cannot_confirm_twice()
+    {
+        var request = PendingRequest();
+        request.Accept();
+        request.ConfirmByTeacher();
+
+        Assert.Throws<DomainException>(request.ConfirmByTeacher);
+    }
+
+    [Fact]
+    public void A_pending_request_cannot_be_confirmed_by_the_teacher()
+    {
+        var request = PendingRequest();
+
+        Assert.Throws<DomainException>(request.ConfirmByTeacher);
+    }
+
+    [Fact]
     public void A_confirmed_interaction_cannot_be_cancelled()
     {
         var request = PendingRequest();
         request.Accept();
         request.ConfirmByStudent();
+        request.ConfirmByTeacher();
 
         Assert.Throws<DomainException>(request.Cancel);
     }

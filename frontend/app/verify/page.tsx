@@ -6,10 +6,13 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
+const TOKEN_KEY = "modaresen.student.token";
 
 export default function VerifyPage() {
   const [state, setState] = useState<"working" | "done" | "failed">("working");
   const [message, setMessage] = useState("بنتأكد من الرابط…");
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState<string | null>(null);
 
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("token");
@@ -41,6 +44,30 @@ export default function VerifyPage() {
     })();
   }, []);
 
+  const resend = async () => {
+    const token = window.localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setResent("سجّل الدخول الأول من صفحة حسابك، وبعدها ابعت طلب رابط جديد.");
+      return;
+    }
+    setResending(true);
+    setResent(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/student-accounts/resend-verification`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!response.ok) {
+        throw new Error("تعذر إرسال الرابط، جرب بعد شوية");
+      }
+      setResent("بعتنالك رابط جديد على بريدك. افتحه في أقرب وقت.");
+    } catch (error) {
+      setResent(error instanceof Error ? error.message : "تعذر إرسال الرابط");
+    } finally {
+      setResending(false);
+    }
+  };
+
   return (
     <>
       <Header active="teachers" />
@@ -56,9 +83,16 @@ export default function VerifyPage() {
             </Link>
           )}
           {state === "failed" && (
-            <Link className="btn ghost" href="/account" style={{ marginTop: 16 }}>
-              سجّل الدخول واطلب رابط جديد
-            </Link>
+            <div style={{ marginTop: 16 }}>
+              <button className="btn btn-green" type="button" onClick={resend} disabled={resending}>
+                {resending ? "بنبعت…" : "اطلب رابط جديد"}
+              </button>
+              <p className="field-note" style={{ marginTop: 10 }}>
+                الرابط الجديد بيتبعت على نفس البريد اللي سجلت بيه. لو الحساب مش مسجّل دخول على الجهاز ده،{" "}
+                <Link href="/account?tab=login">سجّل الدخول</Link> الأول.
+              </p>
+              {resent && <p className={resent.startsWith("بعتنالك") ? "admin-ok" : "rf-error"}>{resent}</p>}
+            </div>
           )}
         </div>
       </div>

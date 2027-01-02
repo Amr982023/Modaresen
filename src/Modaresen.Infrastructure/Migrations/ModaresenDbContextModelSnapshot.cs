@@ -193,6 +193,9 @@ namespace Modaresen.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("StudentConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("StudentName")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -203,6 +206,9 @@ namespace Modaresen.Infrastructure.Migrations
 
                     b.Property<int>("SubjectId")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("TeacherConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("uuid");

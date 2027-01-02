@@ -40,7 +40,9 @@ public class TeacherQueries : ITeacherQueries
 				r.Status,
 				r.CreatedAt,
 				r.AcceptedAt,
-				r.ConfirmedAt
+				r.ConfirmedAt,
+				r.StudentConfirmedAt,
+				r.TeacherConfirmedAt
 			}).ToListAsync(cancellationToken);
 
 		return rows.Select(r => new MyTeacherRequestRowDto(
@@ -53,6 +55,8 @@ public class TeacherQueries : ITeacherQueries
 			r.Status.ToString(),
 			r.CreatedAt,
 			r.AcceptedAt,
-			r.ConfirmedAt)).ToList();
+			r.ConfirmedAt,
+			r.StudentConfirmedAt != null,
+			r.TeacherConfirmedAt != null)).ToList();
 	}
 }

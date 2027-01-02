@@ -47,4 +47,6 @@ public record MyTeacherRequestRowDto(
 	string Status,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? AcceptedAt,
-	DateTimeOffset? ConfirmedAt);
+	DateTimeOffset? ConfirmedAt,
+	bool StudentConfirmed,
+	bool TeacherConfirmed);

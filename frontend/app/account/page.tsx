@@ -19,6 +19,8 @@ type RequestRow = {
   acceptedAt: string | null;
   canReview: boolean;
   hasReview: boolean;
+  studentConfirmed: boolean;
+  teacherConfirmed: boolean;
 };
 
 type ReviewRow = { id: string; teacherName: string; teacherSlug: string; score: number; text: string; createdAt: string };
@@ -26,8 +28,8 @@ type History = { displayName: string; email: string; requests: RequestRow[]; rev
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   PendingTeacher: { label: "في انتظار موافقة المدرس", tone: "wait" },
-  Accepted: { label: "المدرس وافق", tone: "ok" },
-  Confirmed: { label: "الحصة اتأكدت", tone: "ok" },
+  Accepted: { label: "المدرس قبل الطلب", tone: "ok" },
+  Confirmed: { label: "الحصة اتأكدت من الطرفين", tone: "ok" },
   Declined: { label: "المدرس اعتذر", tone: "off" },
   Cancelled: { label: "ملغي", tone: "off" }
 };
@@ -53,6 +55,11 @@ function AccountContent() {
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<History | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [openReview, setOpenReview] = useState<string | null>(null);
+  const [reviewScore, setReviewScore] = useState(5);
+  const [reviewText, setReviewText] = useState("");
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
 
   const loadHistory = async (token: string) => {
     const response = await fetch(`${baseUrl}/api/student-accounts/me`, {
@@ -97,6 +104,53 @@ function AccountContent() {
       setError(submitError instanceof Error ? submitError.message : "حصلت مشكلة، حاول تاني");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const token = () => window.localStorage.getItem(TOKEN_KEY) ?? "";
+
+  const confirmLesson = async (requestId: string) => {
+    setRowBusy(requestId);
+    setRowError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/contact-requests/${requestId}/confirm`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.messages?.[0] ?? "تعذر تأكيد الحصة");
+      }
+      await loadHistory(token());
+    } catch (confirmError) {
+      setRowError(confirmError instanceof Error ? confirmError.message : "تعذر تأكيد الحصة");
+    } finally {
+      setRowBusy(null);
+    }
+  };
+
+  const submitReview = async (event: React.FormEvent, requestId: string) => {
+    event.preventDefault();
+    setRowBusy(requestId);
+    setRowError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ contactRequestId: requestId, score: reviewScore, text: reviewText })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.messages?.[0] ?? "تعذر إرسال التقييم");
+      }
+      setOpenReview(null);
+      setReviewText("");
+      setReviewScore(5);
+      await loadHistory(token());
+    } catch (reviewError) {
+      setRowError(reviewError instanceof Error ? reviewError.message : "تعذر إرسال التقييم");
+    } finally {
+      setRowBusy(null);
     }
   };
 
@@ -153,18 +207,92 @@ function AccountContent() {
               <button className="btn ghost" type="button" onClick={signOut}>خروج</button>
             </div>
 
+            {rowError && <p className="rf-error">{rowError}</p>}
+
             <div className="panel">
               <h3>طلباتي</h3>
-              {history && history.requests.length > 0 ? (
+              {!history ? (
+                <p className="muted">بنجيب طلباتك…</p>
+              ) : history.requests.length > 0 ? (
                 history.requests.map((request) => (
-                  <div className="acc-row" key={request.id}>
-                    <div>
-                      <Link href={`/teachers/${request.teacherSlug}`}><b>{request.teacherName}</b></Link>
-                      <span className="muted"> · {new Date(request.createdAt).toLocaleDateString("ar-EG")}</span>
+                  <div key={request.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 12 }}>
+                    <div className="acc-row" style={{ borderTop: "none", marginTop: 0, paddingTop: 0 }}>
+                      <div>
+                        <Link href={`/teachers/${request.teacherSlug}`}><b>{request.teacherName}</b></Link>
+                        <span className="muted"> · {new Date(request.createdAt).toLocaleDateString("ar-EG")}</span>
+                      </div>
+                      <span className={`rs-pill ${STATUS[request.status]?.tone ?? "wait"}`}>
+                        {STATUS[request.status]?.label ?? request.status}
+                      </span>
                     </div>
-                    <span className={`rs-pill ${STATUS[request.status]?.tone ?? "wait"}`}>
-                      {STATUS[request.status]?.label ?? request.status}
-                    </span>
+
+                    {request.status === "Accepted" && !request.studentConfirmed && (
+                      <div style={{ marginTop: 8 }}>
+                        <p className="field-note">المدرس قبل الطلب. لما الحصة تحصل، أكدها من هنا.</p>
+                        <button
+                          className="btn btn-green btn-sm"
+                          type="button"
+                          onClick={() => confirmLesson(request.id)}
+                          disabled={rowBusy === request.id}
+                        >
+                          {rowBusy === request.id ? "…" : "الحصة حصلت"}
+                        </button>
+                      </div>
+                    )}
+
+                    {request.status === "Accepted" && request.studentConfirmed && (
+                      <p className="field-note" style={{ marginTop: 8 }}>
+                        أنت أكدت الحصة، مستنيين المدرس يأكدها. التقييم بيفتح لما الطرفين يأكدوا.
+                      </p>
+                    )}
+
+                    {request.status === "Confirmed" && request.canReview && (
+                      <div style={{ marginTop: 8 }}>
+                        {openReview === request.id ? (
+                          <form onSubmit={(event) => submitReview(event, request.id)}>
+                            <label className="field-note" htmlFor={`score-${request.id}`}>تقييمك</label>
+                            <select
+                              className="finput"
+                              id={`score-${request.id}`}
+                              value={reviewScore}
+                              onChange={(event) => setReviewScore(Number(event.target.value))}
+                            >
+                              <option value={5}>5 — ممتاز</option>
+                              <option value={4}>4 — كويس جدًا</option>
+                              <option value={3}>3 — كويس</option>
+                              <option value={2}>2 — مقبول</option>
+                              <option value={1}>1 — ضعيف</option>
+                            </select>
+                            <textarea
+                              className="finput"
+                              rows={3}
+                              placeholder="اكتب تجربتك مع المدرس"
+                              value={reviewText}
+                              onChange={(event) => setReviewText(event.target.value)}
+                              required
+                              minLength={10}
+                              style={{ marginTop: 8 }}
+                            />
+                            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                              <button className="btn btn-green btn-sm" type="submit" disabled={rowBusy === request.id}>
+                                {rowBusy === request.id ? "…" : "أرسل التقييم"}
+                              </button>
+                              <button className="btn ghost btn-sm" type="button" onClick={() => setOpenReview(null)}>
+                                إلغاء
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <button className="btn btn-outline btn-sm" type="button" onClick={() => setOpenReview(request.id)}>
+                            اكتب تقييم
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {request.status === "Confirmed" && request.hasReview && (
+                      <p className="field-note" style={{ marginTop: 8 }}>شكرًا، تقييمك وصل وبيظهر على ملف المدرس.</p>
+                    )}
                   </div>
                 ))
               ) : (

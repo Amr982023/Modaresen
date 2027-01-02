@@ -54,7 +54,7 @@ public class StudentAccountRepository : IStudentAccountRepository
 			orderby rv.CreatedAt descending
 			select new { rv, t }, cancellationToken);
 		HashSet<Guid> reviewedRequestIds = source.Select(x => x.rv.ContactRequestId).ToHashSet();
-		List<StudentRequestRow> requests2 = requests.Select(x => new StudentRequestRow(x.r.Id, x.t.Name, x.t.Slug, x.r.Status.ToString(), x.r.CreatedAt, x.r.AcceptedAt, x.r.Status == ContactRequestStatus.Confirmed && !reviewedRequestIds.Contains(x.r.Id), reviewedRequestIds.Contains(x.r.Id))).ToList();
+		List<StudentRequestRow> requests2 = requests.Select(x => new StudentRequestRow(x.r.Id, x.t.Name, x.t.Slug, x.r.Status.ToString(), x.r.CreatedAt, x.r.AcceptedAt, x.r.Status == ContactRequestStatus.Confirmed && !reviewedRequestIds.Contains(x.r.Id), reviewedRequestIds.Contains(x.r.Id), x.r.StudentConfirmedAt != null, x.r.TeacherConfirmedAt != null)).ToList();
 		List<StudentReviewRow> reviews = source.Select(x => new StudentReviewRow(x.rv.Id, x.t.Name, x.t.Slug, x.rv.Score, x.rv.Text, x.rv.CreatedAt)).ToList();
 		return new StudentHistoryRow(account.Id, account.DisplayName, account.Email, requests2, reviews);
 	}

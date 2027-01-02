@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { Check, Pin, Star, VerifiedTick } from "@/components/Icons";
 import VideoEmbed from "@/components/VideoEmbed";
 import RequestFlow from "@/components/RequestFlow";
+import ShareButton from "@/components/ShareButton";
 import { areaName, gradeName, modeName, subjectName } from "@/lib/taxonomy";
 import { canWriteReview, reviewsEmptyState } from "@/lib/requests";
 import { getTeacherBySlug, searchTeachers } from "@/lib/teachers";
@@ -75,9 +76,7 @@ export default async function TeacherProfilePage({ params }: PageProps) {
               <Link className="btn btn-green" href="#contact">
                 تواصل مع المدرس
               </Link>
-              <button className="btn btn-outline" type="button">
-                حفظ الملف
-              </button>
+              <ShareButton slug={teacher.slug} name={teacher.name} />
             </div>
           </div>
 

@@ -164,4 +164,16 @@ public class TeacherAreaApiTests : IClassFixture<ApiFactory>
         Assert.Equal("/img/t1.png", me.GetProperty("photoUrl").GetString());
         Assert.Equal("PendingReview", me.GetProperty("publicationStatus").GetString());
     }
+
+    [Fact]
+    public async Task Confirming_a_lesson_needs_a_teacher_token()
+    {
+        var anonymous = _factory.CreateClient();
+        var withoutToken = await anonymous.PostAsync($"/api/contact-requests/{Guid.NewGuid()}/teacher-confirm", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, withoutToken.StatusCode);
+
+        var teacher = await SignedInTeacherAsync();
+        var unknownRequest = await teacher.PostAsync($"/api/contact-requests/{Guid.NewGuid()}/teacher-confirm", null);
+        Assert.Equal(HttpStatusCode.BadRequest, unknownRequest.StatusCode);
+    }
 }
