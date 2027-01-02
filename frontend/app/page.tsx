@@ -176,9 +176,7 @@ export default async function HomePage() {
           </div>
           <div className="steps steps3" data-reveal-group>
             <div className="step">
-              <div className="n">
-                <ShieldIcon />
-              </div>
+              <div className="n">1</div>
               <b>توثيق بمستندات</b>
               <p>
                 المدرس بيرفع صورة بطاقة الرقم القومي والشهادة وإثبات رقم الموبايل ومكان التدريس، والإدارة
@@ -186,9 +184,7 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="step">
-              <div className="n">
-                <Star />
-              </div>
+              <div className="n">2</div>
               <b>تقييم بعد حصة مؤكدة</b>
               <p>
                 التقييم بيفتح بعد ما الطالب والمدرس يأكدوا إن الحصة حصلت. تقييم واحد لكل حصة، ومفيش
@@ -196,9 +192,7 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="step">
-              <div className="n">
-                <Check />
-              </div>
+              <div className="n">3</div>
               <b>سعر واضح قبل أي تواصل</b>
               <p>
                 السعر لكل مادة ومرحلة ومنطقة، وبيظهر على الملف قبل ما تبعت طلب. المدرس اللي مفيش له سعر
