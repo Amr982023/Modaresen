@@ -611,7 +611,7 @@ function CreateTeacherForm({
             </div>
             <div className="field">
               <label>رابط الصورة (اختياري)</label>
-              <input className="finput" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="/img/t1.png" />
+              <input className="finput" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="/img/t1.jpg" />
             </div>
             <div className="field">
               <label>الرابط اللطيف (اختياري)</label>

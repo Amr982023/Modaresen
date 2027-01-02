@@ -16,7 +16,7 @@ export default async function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-media">
-            <img className="photo" src="/img/hero.png" alt="مدرس في فصل دراسي" />
+            <img className="photo" src="/img/hero.jpg" alt="مدرس في فصل دراسي" />
             <div className="stat s1">
               <div className="ic">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B9E8A" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
