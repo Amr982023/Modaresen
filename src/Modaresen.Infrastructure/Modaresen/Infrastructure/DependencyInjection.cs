@@ -36,6 +36,7 @@ public static class DependencyInjection
 		}));
 		services.AddSingleton<IEmailSender, SmtpEmailSender>();
 		services.AddSingleton<IEmailVerificationTokens, HmacEmailVerificationTokens>();
+		services.AddSingleton<IDocumentStorage, Storage.DiskDocumentStorage>();
 		services.AddScoped<IAdminQueries, AdminQueries>();
 		services.AddScoped<ITeacherQueries, TeacherQueries>();
 		services.AddScoped<IFeaturedQueries, FeaturedQueries>();

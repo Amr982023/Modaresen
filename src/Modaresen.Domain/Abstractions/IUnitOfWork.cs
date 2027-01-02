@@ -27,6 +27,8 @@ public interface IUnitOfWork
 
 	IFeaturedRepository Featured { get; }
 
+	ITeacherDocumentRepository TeacherDocuments { get; }
+
 	void MarkAdded(object entity);
 
 	void MarkAddedIfNew(object entity);

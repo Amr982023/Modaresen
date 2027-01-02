@@ -2,7 +2,9 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
+using Modaresen.Application.Abstractions;
 using Modaresen.Application.Common.Exceptions;
+using Modaresen.Application.Features.StudentAccounts.Commands;
 using Modaresen.Domain.Abstractions;
 using Modaresen.Domain.Common;
 using Modaresen.Domain.Entities;
@@ -13,9 +15,12 @@ public class CreateContactRequestCommandHandler : IRequestHandler<CreateContactR
 {
 	private readonly IUnitOfWork _unitOfWork;
 
-	public CreateContactRequestCommandHandler(IUnitOfWork unitOfWork)
+	private readonly IEmailSender _email;
+
+	public CreateContactRequestCommandHandler(IUnitOfWork unitOfWork, IEmailSender email)
 	{
 		_unitOfWork = unitOfWork;
+		_email = email;
 	}
 
 	public async Task<Guid> Handle(CreateContactRequestCommand request, CancellationToken cancellationToken)
@@ -33,6 +38,32 @@ public class CreateContactRequestCommandHandler : IRequestHandler<CreateContactR
 		ContactRequest contactRequest = ContactRequest.Send(teacher.Id, student.Id, student.DisplayName, request.SubjectId, request.GradeId, request.AreaId, request.Mode);
 		await _unitOfWork.ContactRequests.AddAsync(contactRequest, cancellationToken);
 		await _unitOfWork.SaveChangesAsync(cancellationToken);
+		await NotifyTeacherAsync(teacher, student, cancellationToken);
 		return contactRequest.Id;
+	}
+
+	private async Task NotifyTeacherAsync(Teacher teacher, StudentAccount student, CancellationToken cancellationToken)
+	{
+		if (!_email.IsConfigured)
+		{
+			return;
+		}
+		try
+		{
+			TeacherAccount? account = await _unitOfWork.TeacherAccounts.GetByTeacherIdAsync(teacher.Id, cancellationToken);
+			if (account == null)
+			{
+				return;
+			}
+			await _email.SendAsync(
+				account.Email,
+				"وصلك طلب حصة جديد على مدرسين بورسعيد",
+				EmailTemplates.Notice(teacher.Name, "وصلك طلب جديد", $"{student.DisplayName} بعتلك طلب حصة. افتح منطقة المدرس وشوف الطلب، ووافق عليه لو مناسب لك.", "افتح منطقة المدرس", "https://modaresen-app.vercel.app/teacher"),
+				cancellationToken);
+		}
+		catch
+		{
+			// A mail problem must never fail the request itself.
+		}
 	}
 }

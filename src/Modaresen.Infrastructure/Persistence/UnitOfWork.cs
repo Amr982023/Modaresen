@@ -37,6 +37,8 @@ public class UnitOfWork : IUnitOfWork
 
 	public IFeaturedRepository Featured { get; }
 
+	public ITeacherDocumentRepository TeacherDocuments { get; }
+
 	public UnitOfWork(ModaresenDbContext context)
 	{
 		_context = context;
@@ -51,6 +53,7 @@ public class UnitOfWork : IUnitOfWork
 		BlockedIps = new BlockedIpRepository(context);
 		Audit = new AdminAuditRepository(context);
 		Featured = new FeaturedRepository(context);
+		TeacherDocuments = new TeacherDocumentRepository(context);
 	}
 
 	public async Task BeginTransactionAsync(CancellationToken cancellationToken = default(CancellationToken))

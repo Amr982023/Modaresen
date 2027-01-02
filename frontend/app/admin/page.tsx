@@ -17,6 +17,7 @@ const TABS = [
   { key: "reviews", label: "التقييمات" },
   { key: "fees", label: "الاشتراكات" },
   { key: "featured", label: "الباقات المميزة" },
+  { key: "documents", label: "التوثيق" },
   { key: "ips", label: "الحجب" },
   { key: "audit", label: "السجل" },
 ] as const;
@@ -142,6 +143,10 @@ export default function AdminPage() {
         const [fees, periods] = await Promise.all([call("/api/admin/fees"), call("/api/admin/fees/periods")]);
         setData({ periods });
         setRows(Array.isArray(fees) ? fees : []);
+      } else if (tab === "documents") {
+        const result = await call("/api/admin/documents");
+        setRows(Array.isArray(result) ? result : []);
+        setTotal(null);
       } else if (tab === "ips") {
         const result = await call("/api/admin/blocked-ips");
         setRows(Array.isArray(result) ? result : []);
@@ -208,6 +213,40 @@ export default function AdminPage() {
 
   const post = (path: string, body?: Json) =>
     act("التنفيذ", path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+  const reviewDocument = async (id: string, approved: boolean) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await call(`/api/admin/documents/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ approved, note: approved ? "اعتماد من مراجعة المستندات" : "المستند مش واضح" }),
+      });
+      setNotice(approved ? "اتعتمد المستند، والتوثيق اتحدّث على ملف المدرس." : "اترفض المستند.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "فشل مراجعة المستند");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openDocument = async (id: string) => {
+    setError("");
+    try {
+      const response = await fetch(`${API}/api/admin/documents/${id}/file`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        throw new Error("تعذر فتح الملف");
+      }
+      const blob = await response.blob();
+      window.open(URL.createObjectURL(blob), "_blank");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر فتح الملف");
+    }
+  };
 
   const createTeacher = async (body: Json) => {
     setBusy(true);
@@ -560,6 +599,47 @@ export default function AdminPage() {
               </div>
             </div>
           </>
+        )}
+
+        {tab === "documents" && (
+          <div className="panel">
+            <h3>مستندات في انتظار المراجعة ({rows.length})</h3>
+            {!loading && rows.length === 0 && <p className="muted">مفيش مستندات في الانتظار.</p>}
+            <div className="admin-scroll">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>المدرس</th>
+                    <th>نوع المستند</th>
+                    <th>الملف</th>
+                    <th>تاريخ الرفع</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <Link href={`/teachers/${row.teacherSlug}`} target="_blank">{row.teacherName}</Link>
+                      </td>
+                      <td>{row.kindName}</td>
+                      <td>
+                        <button className="link-btn" type="button" onClick={() => openDocument(row.id)}>
+                          {row.originalName}
+                        </button>
+                        <small>{Math.max(1, Math.round(Number(row.sizeBytes) / 1024))} كيلو</small>
+                      </td>
+                      <td>{new Date(row.uploadedAt).toLocaleDateString("ar-EG")}</td>
+                      <td>
+                        <button className="btn btn-green btn-sm" onClick={() => reviewDocument(row.id, true)}>اعتماد</button>{" "}
+                        <button className="btn btn-outline btn-sm" onClick={() => reviewDocument(row.id, false)}>رفض</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {tab === "ips" && (

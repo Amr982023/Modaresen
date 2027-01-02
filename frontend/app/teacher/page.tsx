@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FeaturedPackage from "@/components/FeaturedPackage";
+import TeacherDocuments from "@/components/TeacherDocuments";
 
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "modaresen.teacher.token";
@@ -689,6 +690,8 @@ export default function TeacherAreaPage() {
             </button>
           </form>
         </div>
+
+        <TeacherDocuments />
 
         <div className="panel">
           <h3>الحساب وكلمة السر</h3>

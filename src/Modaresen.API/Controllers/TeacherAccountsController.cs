@@ -17,6 +17,8 @@ using Modaresen.Application.Features.TeacherAccounts.Commands.RemoveMyTeacherPri
 using Modaresen.Application.Features.TeacherAccounts.Commands.SetMyTeacherPrice;
 using Modaresen.Application.Features.TeacherAccounts.Commands.UpdateMyTeacherProfile;
 using Modaresen.Application.Features.TeacherAccounts.Commands.UpdateTeacherSettings;
+using Modaresen.Application.Features.TeacherAccounts.Commands.UploadTeacherDocument;
+using Modaresen.Application.Features.TeacherAccounts.Queries.GetMyDocuments;
 using Modaresen.Application.Features.TeacherAccounts.Queries.GetMyTeacherProfile;
 using Modaresen.Application.Features.TeacherAccounts.Queries.GetMyTeacherRequests;
 
@@ -218,6 +220,48 @@ public class TeacherAccountsController : ControllerBase
 		return Ok(new
 		{
 			sent = true
+		});
+	}
+
+	[HttpGet("documents")]
+	[Authorize(Roles = "Teacher")]
+	public async Task<IActionResult> MyDocuments(CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		return Ok(await _mediator.Send(new GetMyDocumentsQuery(result), cancellationToken));
+	}
+
+	[HttpPost("documents")]
+	[Authorize(Roles = "Teacher")]
+	[RequestSizeLimit(6_000_000)]
+	public async Task<IActionResult> UploadDocument([FromForm] IFormFile? file, [FromForm] int kind, CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"), out var result))
+		{
+			return Unauthorized();
+		}
+		if (file == null || file.Length == 0)
+		{
+			return BadRequest(new
+			{
+				messages = new[] { "اختار ملف الأول" }
+			});
+		}
+		if (!Enum.IsDefined(typeof(Modaresen.Domain.Enums.VerificationKind), kind))
+		{
+			return BadRequest(new
+			{
+				messages = new[] { "نوع المستند مش معروف" }
+			});
+		}
+		await using Stream stream = file.OpenReadStream();
+		Guid id = await _mediator.Send(new UploadTeacherDocumentCommand(result, (Modaresen.Domain.Enums.VerificationKind)kind, file.FileName, file.ContentType, file.Length, stream), cancellationToken);
+		return Ok(new
+		{
+			id
 		});
 	}
 }
