@@ -5,7 +5,7 @@ const NAV = [
   { href: "/", label: "الرئيسية", key: "home" },
   { href: "/search", label: "المدرسين", key: "teachers" },
   { href: "/#how", label: "كيف تعمل المنصة", key: "how" },
-  { href: "/#teachers", label: "للمدرسين", key: "for-teachers" },
+  { href: "/teacher", label: "للمدرسين", key: "for-teachers" },
   { href: "/#contact", label: "تواصل معنا", key: "contact" },
 ];
 

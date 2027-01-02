@@ -58,7 +58,9 @@ export default function FeaturedPackage({ token }: { token: string }) {
         setPlans(Array.isArray(data) ? data : []);
         if (Array.isArray(data) && data.length > 0) setPlanId(data[0].id);
       }
-      if (mineResponse.ok) {
+      if (mineResponse.status === 204) {
+        setMine(null);
+      } else if (mineResponse.ok) {
         const body = (await mineResponse.json()) as Json | null;
         setMine(body && body.id ? (body as Subscription) : null);
       }
