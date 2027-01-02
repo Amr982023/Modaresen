@@ -1,9 +1,11 @@
 import Link from "next/link";
 import Logo from "./Logo";
 
+const WHATSAPP = "https://wa.me/201068343401";
+
 export default function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="contact">
       <div className="container">
         <div className="footer-grid">
           <div>
@@ -14,6 +16,7 @@ export default function Footer() {
               دليل محلي يوصّلك بمدرسي بورسعيد ومراكزها التعليمية. بتشوف المواد والمراحل والمناطق
               والأسعار قبل ما تتواصل، والتقييمات بتيجي من حصص مؤكدة.
             </p>
+            <p className="footer-place">بورسعيد، مصر</p>
           </div>
           <div>
             <h4>المنصة</h4>
@@ -27,19 +30,22 @@ export default function Footer() {
           <div>
             <h4>للمدرسين</h4>
             <ul>
-              <li><Link href="/#teachers">سجّل ملفك</Link></li>
-              <li><Link href="/#how">شروط التحقق</Link></li>
-              <li><Link href="/#how">إدارة الطلبات</Link></li>
-              <li><Link href="/#how">الأسعار والعمولة</Link></li>
+              <li><Link href="/teacher">سجّل ملفك</Link></li>
+              <li><Link href="/verification">شروط التحقق</Link></li>
+              <li><Link href="/requests">إدارة الطلبات</Link></li>
+              <li><Link href="/pricing">الأسعار والعمولة</Link></li>
             </ul>
           </div>
           <div>
             <h4>تواصل معنا</h4>
             <ul>
-              <li><Link href="/#contact">بورسعيد، مصر</Link></li>
-              <li><Link href="/#contact">واتساب</Link></li>
-              <li><Link href="/#contact">سياسة الخصوصية</Link></li>
-              <li><Link href="/#contact">الشروط والأحكام</Link></li>
+              <li>
+                <a href={WHATSAPP} target="_blank" rel="noreferrer">
+                  واتساب
+                </a>
+              </li>
+              <li><Link href="/terms">الشروط والأحكام</Link></li>
+              <li><Link href="/privacy">سياسة الخصوصية</Link></li>
             </ul>
           </div>
         </div>
