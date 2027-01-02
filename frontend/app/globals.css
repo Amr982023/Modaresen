@@ -557,3 +557,7 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 .admin-toolbar .finput{max-width:280px}
 .admin-pager{display:flex;align-items:center;gap:8px}
 @media(max-width:640px){.admin-toolbar{flex-direction:column;align-items:stretch}.admin-toolbar .finput{max-width:none}}
+
+/* Three-across trust cards, same rhythm as the four steps. */
+@media (min-width:900px){ .steps.steps3{grid-template-columns:repeat(3,1fr)} }
+.steps .step .n svg{width:20px;height:20px}

@@ -165,6 +165,55 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="section" id="trust">
+        <div className="container">
+          <div className="section-head" data-reveal>
+            <div>
+              <span className="eyebrow">الثقة</span>
+              <h2>مين بيراجع المدرسين، وإزاي</h2>
+              <p>مفيش علامة توثيق بتتضاف لوحدها، ومفيش تقييم من غير حصة حصلت.</p>
+            </div>
+          </div>
+          <div className="steps steps3" data-reveal-group>
+            <div className="step">
+              <div className="n">
+                <ShieldIcon />
+              </div>
+              <b>توثيق بمستندات</b>
+              <p>
+                المدرس بيرفع صورة بطاقة الرقم القومي والشهادة وإثبات رقم الموبايل ومكان التدريس، والإدارة
+                بتراجع كل مستند لوحده قبل ما يتحسب توثيق. المستندات مش بتظهر لأي طالب.
+              </p>
+            </div>
+            <div className="step">
+              <div className="n">
+                <Star />
+              </div>
+              <b>تقييم بعد حصة مؤكدة</b>
+              <p>
+                التقييم بيفتح بعد ما الطالب والمدرس يأكدوا إن الحصة حصلت. تقييم واحد لكل حصة، ومفيش
+                تقييم من حد ما حجزش.
+              </p>
+            </div>
+            <div className="step">
+              <div className="n">
+                <Check />
+              </div>
+              <b>سعر واضح قبل أي تواصل</b>
+              <p>
+                السعر لكل مادة ومرحلة ومنطقة، وبيظهر على الملف قبل ما تبعت طلب. المدرس اللي مفيش له سعر
+                محدد مش بيظهر في نتايج البحث.
+              </p>
+            </div>
+          </div>
+          {stats.teachers > 0 && (
+            <p className="demo-note" data-reveal style={{ marginTop: 18 }}>
+              على المنصة دلوقتي <b>{stats.teachers}</b> مدرس، في <b>{stats.areas}</b> مناطق في بورسعيد.
+            </p>
+          )}
+        </div>
+      </section>
+
       <section className="section" id="faq">
         <div className="container">
           <div className="section-head" data-reveal>
